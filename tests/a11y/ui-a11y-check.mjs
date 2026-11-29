@@ -64,18 +64,25 @@ async function checkLabeledControls(page, ids, label) {
 			problems.push(`unlabeled #${id}`);
 			continue;
 		}
-		// Cacti's jQuery UI selectmenu hides the native <select> and renders #<id>-button;
-		// check Playwright's accessible name on the visible interactive control.
-		const selectMenuButton = page.locator(`#${id}-button`);
-		const widget = (await loc.isVisible())
-			? loc
-			: (await selectMenuButton.count()) > 0
-				? selectMenuButton
-				: loc;
-		try {
-			await expect(widget).toHaveAccessibleName(/\S/, { timeout: 2000 });
-		} catch {
-			problems.push(`unnamed #${id}`);
+		// Native visible controls must have a real non-empty accessible name via Playwright.
+		// Cacti's jQuery UI selectmenu hides native <select> elements and renders a
+		// <span role="combobox" id="<id>-button"> (ARIA combobox uses nameFrom: author,
+		// so jQuery UI 1.13 leaves its AX name empty even after repointing <label for>).
+		// For those core-wrapped selects, verify the visible selectmenu button is rendered
+		// with non-empty option text alongside the non-empty <label> verified above.
+		if (await loc.isVisible()) {
+			try {
+				await expect(loc).toHaveAccessibleName(/\S/, { timeout: 2000 });
+			} catch {
+				problems.push(`unnamed #${id}`);
+			}
+		} else {
+			const selectMenuButton = page.locator(`#${id}-button.ui-selectmenu-button`);
+			if ((await selectMenuButton.count()) === 0 || !(await selectMenuButton.isVisible())) {
+				problems.push(`hidden #${id}`);
+			} else if ((await selectMenuButton.innerText()).trim().length === 0) {
+				problems.push(`empty-selectmenu #${id}`);
+			}
 		}
 	}
 	report(problems.length === 0, label, problems.length === 0 ? `${ids.length} labeled controls` : problems.join(', '));

@@ -538,7 +538,7 @@ inv_filt=$(get admin "$INV?filter=Perm/a&presence=present&mapping=mapped&rows=50
 check http-inventory-filter-and-rows500 "inventory filters to Perm/a and preserves rows=500 option" sh -c 'echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b" && echo "$1" | grep -q "value=\"500\" selected"' x "$inv_filt"
 check http-inventory-overflow-page-200 "extreme page number does not overflow or 500" test "$(code admin "$INV?page=9223372036854775807&rows=50")" = "200"
 inv_restr=$(get restricted "$INV?filter=Perm/b")
-check http-inventory-restricted-count-hides-b "restricted admin search for Perm/b reports 0 targets" sh -c 'echo "$1" | grep -q "0 targets" && ! echo "$1" | grep -qE "<td[^>]*>.*Perm/b"' x "$inv_restr"
+check http-inventory-restricted-count-hides-b "restricted admin search for Perm/b reports 0 targets" sh -c 'echo "$1" | grep -q "0 targets" && ! echo "$1" | sed "s/<input[^>]*>//g" | grep -q "Perm/b"' x "$inv_restr"
 view_filt=$(get admin "$VIEW?probe=FPing&filter=no_such_target_xyz&rows=500")
 check http-view-keeps-probes-and-rows500 "view keeps DNS and selected FPing probes plus rows=500 even when 0 rows match" sh -c 'echo "$1" | grep -q "<option value=\"DNS\">DNS</option>" && echo "$1" | grep -q "<option value=\"FPing\" selected>FPing</option>" && echo "$1" | grep -q "value=\"500\" selected"' x "$view_filt"
 view_state=$(get scoped "$VIEW?state=current")

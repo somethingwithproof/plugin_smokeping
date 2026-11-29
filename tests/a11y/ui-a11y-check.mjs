@@ -38,8 +38,39 @@ async function checkLabeledControls(page, ids, label) {
 			problems.push(`missing #${id}`);
 			continue;
 		}
+		// Verify a non-empty label or resolved ARIA name exists in the DOM for the native control.
+		const hasLabelText = await page.evaluate((controlId) => {
+			const el = document.getElementById(controlId);
+			if (!el) return false;
+			const lbl = document.querySelector(`label[for="${CSS.escape(controlId)}"]`);
+			if (lbl && lbl.textContent && lbl.textContent.trim().length > 0) return true;
+			const ariaLabel = el.getAttribute('aria-label');
+			if (ariaLabel && ariaLabel.trim().length > 0) return true;
+			const labelledBy = el.getAttribute('aria-labelledby');
+			if (labelledBy) {
+				const text = labelledBy
+					.split(/\s+/)
+					.map((ref) => document.getElementById(ref)?.textContent?.trim() || '')
+					.join(' ')
+					.trim();
+				if (text.length > 0) return true;
+			}
+			return false;
+		}, id);
+		if (!hasLabelText) {
+			problems.push(`unlabeled #${id}`);
+			continue;
+		}
+		// Cacti's jQuery UI selectmenu hides the native <select> and renders #<id>-button;
+		// check Playwright's accessible name on the visible interactive control.
+		const selectMenuButton = page.locator(`#${id}-button`);
+		const widget = (await loc.isVisible())
+			? loc
+			: (await selectMenuButton.count()) > 0
+				? selectMenuButton
+				: loc;
 		try {
-			await expect(loc).toHaveAccessibleName(/\S/, { timeout: 2000 });
+			await expect(widget).toHaveAccessibleName(/\S/, { timeout: 2000 });
 		} catch {
 			problems.push(`unnamed #${id}`);
 		}
@@ -96,11 +127,12 @@ try {
 	report(csvLinkCount > 0, 'ui-view-csv-link', `${csvLinkCount} export link(s)`);
 	await page.fill('#sp_view_filter', 'A11y/edge');
 	await Promise.all([
-		page.waitForLoadState('networkidle'),
+		page.waitForURL(/[?&]filter=A11y/i, { timeout: 10000 }),
 		page.locator('form[action*="smokeping.php"] input[type="submit"]').first().click(),
 	]);
+	await page.waitForLoadState('networkidle');
 	const viewText = await page.locator('body').innerText();
-	report(viewText.includes('A11y/edge'), 'ui-view-filter-submit', 'filtered to A11y/edge');
+	report(viewText.includes('A11y/edge'), 'ui-view-filter-submit', viewText.includes('A11y/edge') ? 'filtered to A11y/edge' : `missing A11y/edge in: ${viewText.slice(0, 120).replace(/\s+/g, ' ')}`);
 
 	// 2. Inventory page (smokeping_inventory.php): filter labels, custom rows=500 selector, table headers.
 	await page.goto(`${base}/plugins/smokeping/smokeping_inventory.php?rows=500`, { waitUntil: 'networkidle' });

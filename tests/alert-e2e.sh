@@ -292,8 +292,12 @@ conf_sha_after=$(sha256sum /cacti/rra/smokeping/alert.conf | awk '{print $1}')
 	|| result FAIL thold-generate-config-untouched "sha changed"
 
 # Missing config surfaces an operator-facing error banner on thold_preview instead of failing silently.
+# Use a fresh admin session so Cacti does not serve a stale cached setting from $_SESSION['sess_config_array'].
 $L set_setting "smokeping_config_file=/nonexistent/missing.conf" >/dev/null
-err_html=$(curl -s -b "$jar" -c "$jar" "$BASE/plugins/smokeping/smokeping_health.php?action=thold_preview&target=Alert/stale")
+err_jar="$W/admin-err.jar"; : > "$err_jar"
+err_tok=$(curl -s -c "$err_jar" "$BASE/index.php" | grep -o "name='__csrf_magic' value=\"[^\"]*\"" | head -1 | sed 's/.*value="//;s/"$//')
+curl -s -b "$err_jar" -c "$err_jar" -o /dev/null --data-urlencode "__csrf_magic=$err_tok" --data "action=login&login_username=admin" --data-urlencode "login_password=$SP_PW" "$BASE/index.php"
+err_html=$(curl -s -b "$err_jar" -c "$err_jar" "$BASE/plugins/smokeping/smokeping_health.php?action=thold_preview&target=Alert/stale")
 echo "$err_html" | grep -q 'Cannot read SmokePing alerts from' && echo "$err_html" | grep -q 'missing\.conf' \
 	&& result PASS thold-generate-http-config-error "missing SmokePing config surfaces error message on preview" \
 	|| result FAIL thold-generate-http-config-error "missing config error not shown"

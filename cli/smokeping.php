@@ -321,10 +321,17 @@ if ($smokeping_command === 'thold-generate') {
 		exit(2);
 	}
 
+	$smokeping_poller_interval = (int) read_config_option('poller_interval');
+
+	if ($smokeping_poller_interval < 1) {
+		$smokeping_poller_interval = 300;
+	}
+
 	$smokeping_generator = new \Somethingwithproof\Smokeping\TholdGenerator(
 		$smokeping_targets,
 		new \Somethingwithproof\Smokeping\ObjectRepository(false),
-		new \Somethingwithproof\Smokeping\CactiObjectRepository(false)
+		new \Somethingwithproof\Smokeping\CactiObjectRepository(false),
+		$smokeping_poller_interval
 	);
 	$smokeping_only = $smokeping_alert !== '' ? $smokeping_alert : null;
 
@@ -333,7 +340,16 @@ if ($smokeping_command === 'thold-generate') {
 
 		foreach ($smokeping_plan['translations'] as $smokeping_item) {
 			if ($smokeping_item['supported']) {
-				print sprintf('SUPPORTED %s (%s) -> loss_pct > %g%% for %d consecutive poll(s)', $smokeping_item['alert_name'], $smokeping_item['smokeping_pattern'], $smokeping_item['thold_hi'], $smokeping_item['thold_fail_trigger']) . PHP_EOL;
+				print sprintf(
+					'SUPPORTED %s (%s) -> loss_pct > %g%% for %d consecutive poll(s) (%d round(s) at %ds step / %ds poll)',
+					$smokeping_item['alert_name'],
+					$smokeping_item['smokeping_pattern'],
+					$smokeping_item['thold_hi'],
+					$smokeping_item['thold_fail_trigger'],
+					$smokeping_item['breach_rounds'] ?? $smokeping_item['thold_fail_trigger'],
+					$smokeping_plan['step'],
+					$smokeping_plan['poller_interval']
+				) . PHP_EOL;
 			} else {
 				print sprintf('UNSUPPORTED %s (%s): %s', $smokeping_item['alert_name'], $smokeping_item['smokeping_pattern'], $smokeping_item['reason']) . PHP_EOL;
 			}

@@ -114,4 +114,100 @@ final class ObservationRepository {
 
 		return ['observation' => Observation::fromRow($row), 'firstSeen' => Row::int($row, 'first_seen', 0, 0)];
 	}
+
+	/**
+	 * Atomically remap and prune cached observation rows on a remote collector
+	 * before replicated target rows replace plugin_smokeping_target. Prevents
+	 * observations cached under an old target_id from being attributed to a
+	 * different target path that reused the same numeric id.
+	 *
+	 * @param array<int, int> $remap   old target_id => new target_id for targets whose id changed
+	 * @param list<int>       $dropIds old target_ids whose target is absent from the replicated set
+	 * @return bool true when reconciliation succeeded or the observation table is absent
+	 */
+	public function reconcileTargetIds(array $remap, array $dropIds): bool {
+		if ($remap === [] && $dropIds === []) {
+			return true;
+		}
+
+		if (!db_table_exists('plugin_smokeping_observation', true, $this->connection)) {
+			return true;
+		}
+
+		$sourceIds = array_values(array_unique(array_filter(array_map('intval', array_keys($remap)), static fn (int $id): bool => $id > 0)));
+		$deleteIds = array_values(array_unique(array_filter(
+			array_map('intval', array_merge($sourceIds, array_values($remap), $dropIds)),
+			static fn (int $id): bool => $id > 0
+		)));
+
+		if ($deleteIds === []) {
+			return true;
+		}
+
+		db_begin_transaction($this->connection);
+
+		try {
+			$preserved = [];
+
+			if ($sourceIds !== []) {
+				$srcPlaceholders = implode(', ', array_fill(0, count($sourceIds), '?'));
+				$raw             = db_fetch_assoc_prepared("SELECT * FROM plugin_smokeping_observation WHERE target_id IN ($srcPlaceholders) ORDER BY target_id, location", $sourceIds, true, $this->connection);
+
+				if ($raw === false) {
+					throw new \RuntimeException('Failed to read remote observations before target reconciliation.');
+				}
+
+				foreach (Row::rows($raw) as $row) {
+					$oldId = Row::int($row, 'target_id');
+
+					if (isset($remap[$oldId]) && $remap[$oldId] > 0) {
+						$row['target_id'] = $remap[$oldId];
+						$preserved[]      = $row;
+					}
+				}
+			}
+
+			$delPlaceholders = implode(', ', array_fill(0, count($deleteIds), '?'));
+			$deleted         = db_execute_prepared("DELETE FROM plugin_smokeping_observation WHERE target_id IN ($delPlaceholders)", $deleteIds, true, $this->connection);
+
+			if ($deleted === false) {
+				throw new \RuntimeException('Failed to clear stale remote observations during target reconciliation.');
+			}
+
+			foreach ($preserved as $row) {
+				$inserted = db_execute_prepared(
+					'REPLACE INTO plugin_smokeping_observation
+						(target_id, location, observed_at, ingested_at, expected_interval, pings, loss, median, file_present, revision)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+					[
+						Row::int($row, 'target_id'),
+						Row::string($row, 'location'),
+						Row::int($row, 'observed_at'),
+						Row::int($row, 'ingested_at'),
+						Row::int($row, 'expected_interval'),
+						Row::int($row, 'pings'),
+						Row::float($row, 'loss'),
+						Row::float($row, 'median'),
+						(int) Row::bool($row, 'file_present'),
+						Row::string($row, 'revision'),
+					],
+					true,
+					$this->connection
+				);
+
+				if ($inserted === false) {
+					throw new \RuntimeException('Failed to write remapped remote observation during target reconciliation.');
+				}
+			}
+
+			db_commit_transaction($this->connection);
+		} catch (\Throwable $e) {
+			db_rollback_transaction($this->connection);
+			Log::error('Remote observation reconciliation rolled back: ' . $e->getMessage());
+
+			return false;
+		}
+
+		return true;
+	}
 }

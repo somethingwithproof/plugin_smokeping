@@ -27,8 +27,8 @@ namespace Somethingwithproof\Smokeping;
  * Supported shapes (type = loss):
  *   1. Uniform consecutive breach over N rounds:
  *      e.g. ">0%,>0%", ">10%,>10%,>10%", ">=20%,>=20%", "==100%,==100%"
- *   2. Single-baseline transition followed by N consecutive uniform breaches:
- *      e.g. "==0%,>0%,>0%", "<=5%,>10%,>10%" (when edgetrigger is off or on,
+ *   2. Exact-complement single-baseline transition followed by N consecutive uniform breaches:
+ *      e.g. "==0%,>0%,>0%", "<=10%,>10%,>10%" (when edgetrigger is off or on,
  *      note that Thold high-threshold with trigger N fires on the Nth
  *      consecutive breaching round after a non-breaching state).
  *
@@ -72,9 +72,30 @@ final class TholdTranslator {
 	}
 
 	/**
+	 * Convert a SmokePing consecutive breach round count into the minimum
+	 * number of consecutive Cacti polls so the Thold trigger spans at least
+	 * $rounds * $step seconds (and at least $rounds distinct observed polls).
+	 *
+	 * @param int $rounds         Consecutive breaching SmokePing rounds.
+	 * @param int $step           SmokePing target step in seconds.
+	 * @param int $pollerInterval Cacti poller interval in seconds.
+	 * @return int Minimum consecutive Cacti polls for thold_fail_trigger.
+	 */
+	public static function roundsToPolls(int $rounds, int $step, int $pollerInterval): int {
+		$rounds         = max(1, $rounds);
+		$step           = max(1, $step);
+		$pollerInterval = max(1, $pollerInterval);
+
+		return max($rounds, intdiv($rounds * $step + $pollerInterval - 1, $pollerInterval));
+	}
+
+	/**
 	 * Translate one SmokePing alert definition into a Thold threshold spec.
 	 *
 	 * @param array{name: string, type: string, pattern: string, comment?: string, edgetrigger?: bool} $alert
+	 * @param int $pings          Number of pings per SmokePing round.
+	 * @param int $step           SmokePing target step in seconds.
+	 * @param int $pollerInterval Cacti poller interval in seconds.
 	 * @return array{
 	 *     supported: bool,
 	 *     alert_name: string,
@@ -84,17 +105,22 @@ final class TholdTranslator {
 	 *     data_source_name?: string,
 	 *     thold_hi?: float,
 	 *     thold_fail_trigger?: int,
+	 *     breach_rounds?: int,
 	 *     thold_type?: int,
 	 *     comparator?: string
 	 * }
 	 */
-	public static function translate(array $alert, int $pings = 20): array {
+	public static function translate(array $alert, int $pings = 20, int $step = 300, int $pollerInterval = 300): array {
 		$name    = trim($alert['name']);
 		$type    = strtolower(trim($alert['type']));
 		$pattern = trim($alert['pattern']);
 
 		if ($type !== 'loss') {
 			return self::unsupported($name, $type, $pattern, sprintf('SmokePing alert type "%s" cannot be translated to a loss_pct Thold threshold; only type "loss" is supported.', $type !== '' ? $type : 'unknown'));
+		}
+
+		if ($pings < 1) {
+			return self::unsupported($name, $type, $pattern, 'Target ping count must be at least 1 to derive an exact loss_pct threshold.');
 		}
 
 		if ($pattern === '') {
@@ -119,27 +145,18 @@ final class TholdTranslator {
 			$parsed[] = $entry;
 		}
 
-		// Optional single leading baseline token (e.g. ==0%, ==0%,>0%,>0% or <=X%)
+		// Optional single leading baseline token (must be the exact logical
+		// complement of the breach predicate on discrete ping loss_pct values)
 		// followed by one or more identical high-breach tokens.
 		$breachTokens = $parsed;
-		$hasBaseline  = false;
+		$baseline     = null;
 
 		if (count($parsed) >= 2 && self::isBaselineToken($parsed[0])) {
 			$baseline     = $parsed[0];
 			$breachTokens = array_slice($parsed, 1);
-			$hasBaseline  = true;
 
 			if (!self::isHighBreachToken($breachTokens[0])) {
 				return self::unsupported($name, $type, $pattern, 'Pattern does not represent a consecutive high-loss threshold after a healthy baseline.');
-			}
-
-			// The baseline must be the exact complement or lower bound of the breach threshold.
-			if ($baseline['op'] === '==' && $baseline['value'] === 0.0 && $breachTokens[0]['op'] === '>' && $breachTokens[0]['value'] === 0.0) {
-				// ==0%, >0%, ... : exact complement on [0, 100]
-			} elseif (($baseline['op'] === '<=' || $baseline['op'] === '<') && $baseline['value'] <= $breachTokens[0]['value']) {
-				// <=X%, >X%, ... : non-breaching baseline followed by breaching rounds
-			} else {
-				return self::unsupported($name, $type, $pattern, 'Leading baseline token does not match the subsequent high-loss threshold.');
 			}
 		}
 
@@ -153,42 +170,78 @@ final class TholdTranslator {
 			return self::unsupported($name, $type, $pattern, sprintf('Token "%s%g%%" is not a high-loss threshold.', $first['op'], $first['value']));
 		}
 
+		if ($first['op'] === '==' && $first['value'] < 100.0) {
+			return self::unsupported($name, $type, $pattern, sprintf('Equality loss pattern "==%g%%" cannot be expressed as a Thold high threshold.', $first['value']));
+		}
+
 		foreach ($breachTokens as $tok) {
 			if ($tok['op'] !== $first['op'] || $tok['value'] !== $first['value']) {
 				return self::unsupported($name, $type, $pattern, 'Pattern mixes different loss levels across rounds; Thold requires a single threshold across consecutive rounds.');
 			}
 		}
 
-		// Compute the exact Thold high threshold value.
-		// In Thold, a high threshold fires when current_value > thold_hi (strict >) or >= depending on version;
-		// for discrete ping loss_pct (step = 100 / pings), we pick a safe boundary so firing is identical.
-		$tholdHi = $first['value'];
+		// Derive the exact Thold high threshold (loss_pct > thold_hi) from the
+		// discrete achievable packet-loss counts k = 0..$pings.
+		$firstAccepted = null;
 
-		if ($first['op'] === '==') {
-			// Only ==100% is monotonic high-loss (loss cannot exceed 100%).
-			if ($first['value'] < 100.0) {
-				return self::unsupported($name, $type, $pattern, sprintf('Equality loss pattern "==%g%%" cannot be expressed as a Thold high threshold.', $first['value']));
+		for ($k = 0; $k <= $pings; $k++) {
+			$pct = ($k / $pings) * 100.0;
+
+			if (self::matchesLossToken($first, $pct)) {
+				$firstAccepted = $k;
+
+				break;
+			}
+		}
+
+		if ($firstAccepted === null) {
+			return self::unsupported($name, $type, $pattern, sprintf('Threshold "%s%g%%" cannot match any discrete packet loss count for %d pings.', $first['op'], $first['value'], $pings));
+		}
+
+		if ($firstAccepted === 0) {
+			return self::unsupported($name, $type, $pattern, sprintf('Threshold "%s%g%%" matches 0%% loss and cannot be represented by a Thold high threshold.', $first['op'], $first['value']));
+		}
+
+		$rejectedPct = (($firstAccepted - 1) / $pings) * 100.0;
+		$acceptedPct = ($firstAccepted / $pings) * 100.0;
+
+		if ($first['op'] === '>') {
+			$tholdHi = $first['value'];
+		} else {
+			$mid     = round(($rejectedPct + $acceptedPct) / 2.0, 3);
+			$tholdHi = ($mid > $rejectedPct && $mid < $acceptedPct) ? $mid : (($rejectedPct + $acceptedPct) / 2.0);
+		}
+
+		// Verify exact equivalence over every achievable discrete loss count
+		// for both the breach predicate and any leading baseline predicate.
+		for ($k = 0; $k <= $pings; $k++) {
+			$pct      = ($k / $pings) * 100.0;
+			$breaches = $pct > $tholdHi;
+
+			if ($breaches !== self::matchesLossToken($first, $pct)) {
+				return self::unsupported($name, $type, $pattern, sprintf('Threshold "%s%g%%" cannot be represented exactly as a Thold high threshold for %d pings.', $first['op'], $first['value'], $pings));
 			}
 
-			// Slightly below 100% (midpoint between max non-100% loss and 100%) triggers on 100% loss only.
-			$step    = $pings > 0 ? 100.0 / $pings : 1.0;
-			$tholdHi = round(100.0 - ($step / 2.0), 3);
-		} elseif ($first['op'] === '>=') {
-			$step    = $pings > 0 ? 100.0 / $pings : 1.0;
-			$tholdHi = max(0.0, round($first['value'] - ($step / 2.0), 3));
+			if ($baseline !== null && (!$breaches) !== self::matchesLossToken($baseline, $pct)) {
+				return self::unsupported($name, $type, $pattern, 'Leading baseline condition is not the exact complement of the breach threshold and cannot be preserved by Thold.');
+			}
 		}
+
+		$breachRounds = count($breachTokens);
+		$failTrigger  = self::roundsToPolls($breachRounds, $step, $pollerInterval);
 
 		return [
 			'supported'          => true,
 			'alert_name'         => $name,
 			'smokeping_type'     => $type,
 			'smokeping_pattern'  => $pattern,
-			'reason'             => $hasBaseline
-				? sprintf('Fires on %d consecutive rounds with loss_pct > %g%% after a non-breaching round.', count($breachTokens), $tholdHi)
-				: sprintf('Fires on %d consecutive rounds with loss_pct > %g%%.', count($breachTokens), $tholdHi),
+			'reason'             => $baseline !== null
+				? sprintf('Fires after %d consecutive poll(s) (%d consecutive SmokePing round(s)) with loss_pct > %g%% after a non-breaching round.', $failTrigger, $breachRounds, $tholdHi)
+				: sprintf('Fires after %d consecutive poll(s) (%d consecutive SmokePing round(s)) with loss_pct > %g%%.', $failTrigger, $breachRounds, $tholdHi),
 			'data_source_name'   => 'loss_pct',
 			'thold_hi'           => $tholdHi,
-			'thold_fail_trigger' => count($breachTokens),
+			'thold_fail_trigger' => $failTrigger,
+			'breach_rounds'      => $breachRounds,
 			'thold_type'         => 0,
 			'comparator'         => '>',
 		];

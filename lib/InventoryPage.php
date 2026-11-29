@@ -127,7 +127,7 @@ final class InventoryPage {
 		print '</select></td>';
 		print '<td><label for="sp_rows">Rows</label> <select id="sp_rows" name="rows">';
 
-		foreach (TargetFilter::PAGE_SIZE_LABELS as $value => $label) {
+		foreach ($filter->pageSizeOptions() as $value => $label) {
 			$selected = $filter->rows === $value ? ' selected' : '';
 			print '<option value="' . $value . '"' . $selected . '>' . html_escape($label) . '</option>';
 		}

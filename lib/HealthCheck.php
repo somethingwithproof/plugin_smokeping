@@ -130,7 +130,7 @@ final class HealthCheck {
 	 * Orphan RRD files found under the SmokePing mount that no target owns.
 	 * Read-only report; files are never deleted or modified.
 	 *
-	 * @param array{orphans: list<array{relative: string, mtime: int}>, truncated: bool, scanned: int}|null $scan
+	 * @param array{orphans: list<array{relative: string, mtime: int}>, truncated: bool, scanned: int, incomplete?: bool, unreadable_dirs?: int, depth_limited?: bool}|null $scan
 	 * @param list<array{id: int, old_id: int, old_path: string, new_path: string, host: string, probe: string, proposed_at: int}> $proposals
 	 */
 	public static function orphanRrds(?array $scan, array $proposals = []): Finding {
@@ -138,12 +138,32 @@ final class HealthCheck {
 			return new Finding('orphan_rrds', HealthLevel::Unknown, 'Orphan RRD scan runs only on the SmokePing reader poller.');
 		}
 
-		$orphans = $scan['orphans'];
+		$orphans      = $scan['orphans'];
+		$unreadable   = $scan['unreadable_dirs'] ?? 0;
+		$depthLimited = $scan['depth_limited'] ?? false;
+		$incomplete   = ($scan['incomplete'] ?? false) || $scan['truncated'] || $unreadable > 0 || $depthLimited;
+		$reasons      = [];
+
+		if ($scan['truncated']) {
+			$reasons[] = 'scan budget reached';
+		}
+
+		if ($depthLimited) {
+			$reasons[] = 'depth limit reached';
+		}
+
+		if ($unreadable > 0) {
+			$reasons[] = sprintf('%d unreadable %s skipped', $unreadable, $unreadable === 1 ? 'directory' : 'directories');
+		}
+
+		$note = $reasons !== [] ? ' (' . implode('; ', $reasons) . ')' : '';
 
 		if ($orphans === []) {
-			$note = $scan['truncated'] ? ' (scan budget reached)' : '';
+			if ($incomplete) {
+				return new Finding('orphan_rrds', HealthLevel::Warning, sprintf('Orphan RRD scan incomplete; no unowned RRD files seen in %d scanned%s.', $scan['scanned'], $note));
+			}
 
-			return new Finding('orphan_rrds', HealthLevel::Ok, sprintf('No unowned RRD files found (%d RRD files scanned%s).', $scan['scanned'], $note));
+			return new Finding('orphan_rrds', HealthLevel::Ok, sprintf('No unowned RRD files found (%d RRD files scanned).', $scan['scanned']));
 		}
 
 		$proposalByRrd = [];
@@ -155,18 +175,17 @@ final class HealthCheck {
 		$listed = [];
 
 		foreach (array_slice($orphans, 0, 10) as $orphan) {
-			$updated = $orphan['mtime'] > 0 ? gmdate('Y-m-d H:i:s', $orphan['mtime']) . ' UTC' : 'unknown';
-			$suffix  = isset($proposalByRrd[$orphan['relative']]) ? sprintf(' [re-link proposal #%d]', $proposalByRrd[$orphan['relative']]) : '';
+			$updated  = $orphan['mtime'] > 0 ? gmdate('Y-m-d H:i:s', $orphan['mtime']) . ' UTC' : 'unknown';
+			$suffix   = isset($proposalByRrd[$orphan['relative']]) ? sprintf(' [re-link proposal #%d]', $proposalByRrd[$orphan['relative']]) : '';
 			$listed[] = sprintf('%s (updated %s)%s', $orphan['relative'], $updated, $suffix);
 		}
 
-		$more  = count($orphans) > 10 ? ', ...' : '';
-		$trunc = $scan['truncated'] ? ' (scan budget reached)' : '';
+		$more = count($orphans) > 10 ? ', ...' : '';
 
 		return new Finding(
 			'orphan_rrds',
 			HealthLevel::Warning,
-			sprintf('%d unowned RRD file(s) under the mount%s: %s%s', count($orphans), $trunc, implode(', ', $listed), $more)
+			sprintf('%d unowned RRD file(s) under the mount%s: %s%s', count($orphans), $note, implode(', ', $listed), $more)
 		);
 	}
 

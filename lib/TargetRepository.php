@@ -311,6 +311,54 @@ final class TargetRepository {
 	}
 
 	/**
+	 * All targets present in the last inventory for a poller, regardless of
+	 * administrative state. Used for RRD file ownership checks so disabled
+	 * targets' existing RRD files are not reported as orphans.
+	 *
+	 * @return list<Target>
+	 */
+	public function presentForPoller(int $pollerId): array {
+		$rows = Row::rows(db_fetch_assoc_prepared('SELECT * FROM plugin_smokeping_target WHERE poller_id = ? AND present = 1 ORDER BY id', [$pollerId], true, $this->connection));
+
+		return $this->targets($rows);
+	}
+
+	/**
+	 * Map of stored target id => (poller_id, path) on this connection, used to
+	 * verify target identity before remote replication replaces target rows.
+	 * Returns an empty array when the target table does not exist yet, or null
+	 * when the lookup query fails.
+	 *
+	 * @return array<int, array{poller_id: int, path: string}>|null
+	 */
+	public function identityMap(): ?array {
+		if (!db_table_exists('plugin_smokeping_target', true, $this->connection)) {
+			return [];
+		}
+
+		$raw = db_fetch_assoc_prepared('SELECT id, poller_id, path FROM plugin_smokeping_target', [], true, $this->connection);
+
+		if ($raw === false) {
+			return null;
+		}
+
+		$map = [];
+
+		foreach (Row::rows($raw) as $row) {
+			$id = Row::int($row, 'id');
+
+			if ($id > 0) {
+				$map[$id] = [
+					'poller_id' => Row::int($row, 'poller_id'),
+					'path'      => Row::string($row, 'path'),
+				];
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * Mapped targets on the given devices. Unmapped targets are never returned
 	 * here, which keeps them out of every non-administrative view.
 	 *

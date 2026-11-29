@@ -77,9 +77,20 @@ if ($smokeping_action === 'thold_preview' || $smokeping_action === 'thold_create
 		$smokeping_alerts = \Somethingwithproof\Smokeping\TholdTranslator::parseAlerts($smokeping_root);
 	} catch (\Somethingwithproof\Smokeping\SmokepingConfigError $e) {
 		$smokeping_alerts = array();
+		raise_message(
+			'smokeping_thold_config',
+			html_escape(sprintf('Cannot read SmokePing alerts from %s: %s', $smokeping_settings->configFile, $e->getMessage())),
+			MESSAGE_LEVEL_ERROR
+		);
 	}
 
-	$smokeping_generator = new \Somethingwithproof\Smokeping\TholdGenerator($smokeping_targets, $smokeping_objects, $smokeping_cacti);
+	$smokeping_poller_interval = (int) read_config_option('poller_interval');
+
+	if ($smokeping_poller_interval < 1) {
+		$smokeping_poller_interval = 300;
+	}
+
+	$smokeping_generator = new \Somethingwithproof\Smokeping\TholdGenerator($smokeping_targets, $smokeping_objects, $smokeping_cacti, $smokeping_poller_interval);
 
 	if ($smokeping_action === 'thold_create') {
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

@@ -31,11 +31,13 @@ final class TholdGenerator {
 	 * @param TargetRepository $targets Targets.
 	 * @param ObjectRepository $objects Objects.
 	 * @param CactiObjectRepository $cacti Cacti.
+	 * @param int $pollerInterval Cacti poller interval in seconds.
 	 */
 	public function __construct(
 		private readonly TargetRepository $targets,
 		private readonly ObjectRepository $objects,
 		private readonly CactiObjectRepository $cacti,
+		private readonly int $pollerInterval = 300,
 	) {
 	}
 
@@ -46,6 +48,8 @@ final class TholdGenerator {
 	 * @return array{
 	 *     target: string,
 	 *     pings: int,
+	 *     step: int,
+	 *     poller_interval: int,
 	 *     summary_sources: list<array{local_data_id: int, host_id: int, location: string}>,
 	 *     translations: list<array{
 	 *         supported: bool,
@@ -56,6 +60,7 @@ final class TholdGenerator {
 	 *         data_source_name?: string,
 	 *         thold_hi?: float,
 	 *         thold_fail_trigger?: int,
+	 *         breach_rounds?: int,
 	 *         thold_type?: int,
 	 *         comparator?: string
 	 *     }>
@@ -65,10 +70,12 @@ final class TholdGenerator {
 		$names = array_values(array_filter(array_map('trim', explode(',', $target->alerts)), static fn (string $n): bool => $n !== ''));
 
 		if ($onlyAlert !== null && $onlyAlert !== '') {
-			$names = in_array($onlyAlert, $names, true) ? [$onlyAlert] : [$onlyAlert];
+			$names = [$onlyAlert];
 		}
 
-		$translations = [];
+		$step           = $target->step > 0 ? $target->step : 300;
+		$pollerInterval = max(1, $this->pollerInterval);
+		$translations   = [];
 
 		foreach ($names as $name) {
 			if (!isset($alertDefinitions[$name])) {
@@ -83,7 +90,7 @@ final class TholdGenerator {
 				continue;
 			}
 
-			$translations[] = TholdTranslator::translate($alertDefinitions[$name], $target->pings);
+			$translations[] = TholdTranslator::translate($alertDefinitions[$name], $target->pings, $step, $pollerInterval);
 		}
 
 		$summaries = $target->id !== null ? $this->objects->summaryDataSourcesForTarget($target->id->value) : [];
@@ -91,6 +98,8 @@ final class TholdGenerator {
 		return [
 			'target'          => $target->path->value,
 			'pings'           => $target->pings,
+			'step'            => $step,
+			'poller_interval' => $pollerInterval,
 			'summary_sources' => $summaries,
 			'translations'    => $translations,
 		];

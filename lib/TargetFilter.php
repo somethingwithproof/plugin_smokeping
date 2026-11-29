@@ -81,13 +81,22 @@ final readonly class TargetFilter {
 		$this->presence = in_array($presence, self::PRESENCES, true) ? $presence : 'all';
 		$this->mapping  = in_array($mapping, self::MAPPINGS, true) ? $mapping : 'all';
 		$this->state    = in_array($state, self::STATES, true) ? $state : 'all';
-		$this->page     = max(1, $page);
+		$clampedPage    = max(1, $page);
 
 		if ($rows <= 0) {
-			$this->rows = $this->page > 1 ? self::DEFAULT_PAGED : 0;
+			$resolvedRows = $clampedPage > 1 ? self::DEFAULT_PAGED : 0;
 		} else {
-			$this->rows = min(self::MAX_ROWS, $rows);
+			$resolvedRows = min(self::MAX_ROWS, $rows);
 		}
+
+		if ($resolvedRows > 0) {
+			$maxPageOffset = intdiv(PHP_INT_MAX, $resolvedRows);
+			$maxPage       = $maxPageOffset < PHP_INT_MAX ? $maxPageOffset + 1 : PHP_INT_MAX;
+			$clampedPage   = min($clampedPage, $maxPage);
+		}
+
+		$this->rows = $resolvedRows;
+		$this->page = $clampedPage;
 	}
 
 	/**
@@ -97,6 +106,23 @@ final readonly class TargetFilter {
 	 */
 	public function offset(): int {
 		return $this->rows > 0 ? ($this->page - 1) * $this->rows : 0;
+	}
+
+	/**
+	 * Page-size selector options, preserving the active normalized row limit
+	 * when it is not one of the preset labels.
+	 *
+	 * @return array<int, string>
+	 */
+	public function pageSizeOptions(): array {
+		$options = self::PAGE_SIZE_LABELS;
+
+		if ($this->rows > 0 && !isset($options[$this->rows])) {
+			$options[$this->rows] = (string) $this->rows;
+			ksort($options, SORT_NUMERIC);
+		}
+
+		return $options;
 	}
 
 	/**

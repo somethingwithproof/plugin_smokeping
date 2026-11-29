@@ -56,14 +56,24 @@ final class OrphanRrdScanner {
 	 * @return array{
 	 *     orphans: list<array{relative: string, mtime: int}>,
 	 *     truncated: bool,
-	 *     scanned: int
+	 *     scanned: int,
+	 *     incomplete: bool,
+	 *     unreadable_dirs: int,
+	 *     depth_limited: bool
 	 * }
 	 */
 	public function scan(string $mountPath, array $expectedFiles): array {
 		$base = rtrim($mountPath, '/');
 
 		if ($base === '' || is_link($base) || !is_dir($base) || !is_readable($base)) {
-			return ['orphans' => [], 'truncated' => false, 'scanned' => 0];
+			return [
+				'orphans'         => [],
+				'truncated'       => false,
+				'scanned'         => 0,
+				'incomplete'      => true,
+				'unreadable_dirs' => 1,
+				'depth_limited'   => false,
+			];
 		}
 
 		$owned = [];
@@ -72,14 +82,16 @@ final class OrphanRrdScanner {
 			$owned[$path] = true;
 		}
 
-		$deadlineNs = hrtime(true) + (int) (max(0.01, $this->maxSeconds) * 1e9);
-		$scanned    = 0;
-		$checked    = 0;
-		$truncated  = false;
-		$orphans    = [];
-		$queue      = [['dir' => $base, 'rel' => '', 'depth' => 0]];
-		$head       = 0;
-		$queueCount = 1;
+		$deadlineNs     = hrtime(true) + (int) (max(0.01, $this->maxSeconds) * 1e9);
+		$scanned        = 0;
+		$checked        = 0;
+		$truncated      = false;
+		$unreadableDirs = 0;
+		$depthLimited   = false;
+		$orphans        = [];
+		$queue          = [['dir' => $base, 'rel' => '', 'depth' => 0]];
+		$head           = 0;
+		$queueCount     = 1;
 
 		while ($head < $queueCount) {
 			if ($scanned >= $this->maxFiles || hrtime(true) >= $deadlineNs) {
@@ -92,9 +104,17 @@ final class OrphanRrdScanner {
 			unset($queue[$head]);
 			$head++;
 
+			if (!is_readable($frame['dir'])) {
+				$unreadableDirs++;
+
+				continue;
+			}
+
 			$entries = @scandir($frame['dir']);
 
 			if (!is_array($entries)) {
+				$unreadableDirs++;
+
 				continue;
 			}
 
@@ -127,6 +147,8 @@ final class OrphanRrdScanner {
 
 					if ($depth < $this->maxDepth) {
 						$queue[$queueCount++] = ['dir' => $full, 'rel' => $relPrefix . $entry, 'depth' => $depth + 1];
+					} else {
+						$depthLimited = true;
 					}
 
 					continue;
@@ -151,9 +173,12 @@ final class OrphanRrdScanner {
 		usort($orphans, static fn (array $a, array $b): int => strcmp($a['relative'], $b['relative']));
 
 		return [
-			'orphans'   => $orphans,
-			'truncated' => $truncated,
-			'scanned'   => $scanned,
+			'orphans'         => $orphans,
+			'truncated'       => $truncated,
+			'scanned'         => $scanned,
+			'incomplete'      => $truncated || $unreadableDirs > 0 || $depthLimited,
+			'unreadable_dirs' => $unreadableDirs,
+			'depth_limited'   => $depthLimited,
 		];
 	}
 }

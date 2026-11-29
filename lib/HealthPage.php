@@ -66,24 +66,35 @@ final class HealthPage {
 	 * @param bool $readerHost Reader host.
 	 */
 	public function render(Settings $settings, string $rraPath, string $phpBinary, bool $readerHost): void {
-		$health   = $this->health->forPoller($settings->pollerId);
-		$expected = [];
-		$readable = $this->targets->readable($settings->pollerId);
+		$health           = $this->health->forPoller($settings->pollerId);
+		$readableExpected = [];
+		$readable         = $this->targets->readable($settings->pollerId);
 
 		foreach ($readable as $target) {
 			foreach ($target->locations() as $location) {
-				$expected[] = $target->path->rrdFile($settings->mountPath, $location);
+				$readableExpected[] = $target->path->rrdFile($settings->mountPath, $location);
+			}
+		}
+
+		$ownedExpected = [];
+
+		foreach ($this->targets->presentForPoller($settings->pollerId) as $target) {
+			foreach ($target->locations() as $location) {
+				$ownedExpected[] = $target->path->rrdFile($settings->mountPath, $location);
 			}
 		}
 
 		$orphanScan = null;
 
 		if ($readerHost && read_config_option('smokeping_check_orphan_rrds') !== 'off' && MountCheck::withinRra($settings->mountPath, $rraPath) === null && is_dir($settings->mountPath)) {
-			$orphanScan = $this->orphanScanner->scan($settings->mountPath, $expected);
+			$orphanScan = $this->orphanScanner->scan($settings->mountPath, $ownedExpected);
 		}
 
-		$dualPaths = $this->cacti->dualAlerting($settings->pollerId);
-		$proposals = $this->targets->openRelinkProposals();
+		$dualPaths     = $this->cacti->dualAlerting($settings->pollerId);
+		$proposals     = $this->targets->openRelinkProposals();
+		$mountFindings = $readerHost
+			? $this->mount->check($settings->mountPath, $rraPath, $readableExpected)
+			: [new Finding('mount', HealthLevel::Unknown, sprintf('Mount check runs only on the SmokePing reader poller (poller %d).', $settings->pollerId))];
 
 		$findings = array_merge(
 			$this->checks->check($health, $phpBinary),
@@ -92,7 +103,7 @@ final class HealthPage {
 			[HealthCheck::devicePollers($this->cacti->summaryDevicesOffPoller($settings->pollerId), $settings->pollerId)],
 			[HealthCheck::dualAlerting($dualPaths)],
 			[$this->lossColors($health->smokepingVersion)],
-			$this->mount->check($settings->mountPath, $rraPath, $expected),
+			$mountFindings,
 			[HealthCheck::orphanRrds($orphanScan, $proposals)]
 		);
 
@@ -134,6 +145,8 @@ final class HealthPage {
 	 * @param array{
 	 *     target: string,
 	 *     pings: int,
+	 *     step?: int,
+	 *     poller_interval?: int,
 	 *     summary_sources: list<array{local_data_id: int, host_id: int, location: string}>,
 	 *     translations: list<array{
 	 *         supported: bool,
@@ -144,6 +157,7 @@ final class HealthPage {
 	 *         data_source_name?: string,
 	 *         thold_hi?: float,
 	 *         thold_fail_trigger?: int,
+	 *         breach_rounds?: int,
 	 *         thold_type?: int,
 	 *         comparator?: string
 	 *     }>
@@ -156,7 +170,19 @@ final class HealthPage {
 		foreach ($plan['translations'] as $item) {
 			if ($item['supported'] && isset($item['thold_hi'], $item['thold_fail_trigger'])) {
 				$anySupport = true;
-				$tholdDesc  = sprintf('loss_pct > %g%% for %d consecutive poll(s)', $item['thold_hi'], $item['thold_fail_trigger']);
+
+				if (isset($item['breach_rounds'], $plan['step'], $plan['poller_interval'])) {
+					$tholdDesc = sprintf(
+						'loss_pct > %g%% for %d consecutive poll(s) (%d SmokePing round(s) at %ds step / %ds poll)',
+						$item['thold_hi'],
+						$item['thold_fail_trigger'],
+						$item['breach_rounds'],
+						$plan['step'],
+						$plan['poller_interval']
+					);
+				} else {
+					$tholdDesc = sprintf('loss_pct > %g%% for %d consecutive poll(s)', $item['thold_hi'], $item['thold_fail_trigger']);
+				}
 			} else {
 				$tholdDesc = 'Unsupported: ' . $item['reason'];
 			}

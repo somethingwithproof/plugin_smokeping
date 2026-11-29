@@ -274,7 +274,10 @@ final class AbilitiesProvider {
 
 		$health   = $this->health->forPoller($pollerId);
 		$devices  = ($this->allowedDevices)($userId);
-		$mapped   = $devices === [] ? [] : $this->targets->mappedTo(array_keys($devices));
+		$mapped   = $devices === [] ? [] : array_values(array_filter(
+			$this->targets->mappedTo(array_keys($devices)),
+			static fn (array $entry): bool => $entry['target']->pollerId === $pollerId
+		));
 		$obsMap   = $this->observations->forTargets(array_map(static fn (array $m): int => (int) $m['target']->id?->value, $mapped));
 		$breaches = 0;
 		$stale    = 0;

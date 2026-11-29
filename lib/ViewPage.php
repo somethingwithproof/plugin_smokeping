@@ -71,16 +71,50 @@ final class ViewPage {
 	 * }>
 	 */
 	public function rows(array $devices, ?TargetFilter $filter = null): array {
-		$filter       = $filter ?? new TargetFilter();
+		return $this->buildViewData($devices, $filter ?? new TargetFilter())['rows'];
+	}
+
+	/**
+	 * Build filtered rows together with the full list of available probes from
+	 * all permission-checked targets before applying active filters.
+	 *
+	 * @param array<int, string> $devices allowed host id => description
+	 * @return array{
+	 *     rows: list<array{
+	 *         path: string,
+	 *         name: string,
+	 *         host: string,
+	 *         probe: string,
+	 *         device: string,
+	 *         host_id: int,
+	 *         location: string,
+	 *         median_ms: ?float,
+	 *         loss_pct: ?float,
+	 *         age_seconds: ?int,
+	 *         freshness: string,
+	 *         condition: string,
+	 *         in_maintenance: bool,
+	 *         observation: ?Observation,
+	 *         target: Target
+	 *     }>,
+	 *     probes: list<string>
+	 * }
+	 */
+	private function buildViewData(array $devices, TargetFilter $filter): array {
 		$mapped       = $this->targets->mappedTo(array_keys($devices));
 		$observations = $this->observations->forTargets(array_map(fn (array $m) => (int) $m['target']->id?->value, $mapped));
 		$calculator   = new SummaryCalculator($this->evaluator, $this->clock);
 		$searchLower  = strtolower($filter->search);
+		$probes       = [];
 		$result       = [];
 
 		foreach ($mapped as $entry) {
 			$target = $entry['target'];
 			$device = $devices[$entry['host_id']] ?? '';
+
+			if ($target->probe !== '') {
+				$probes[$target->probe] = true;
+			}
 
 			if ($filter->probe !== '' && $target->probe !== $filter->probe) {
 				continue;
@@ -134,28 +168,22 @@ final class ViewPage {
 			}
 		}
 
-		return $result;
+		$probeList = array_keys($probes);
+		sort($probeList);
+
+		return ['rows' => $result, 'probes' => $probeList];
 	}
 
 	/**
 	 * @param array<int, string> $devices allowed host id => description
 	 */
 	public function render(array $devices, ?TargetFilter $filter = null, int $hostId = 0): void {
-		$filter  = $filter ?? new TargetFilter();
-		$allRows = $this->rows($devices, $filter);
-		$total   = count($allRows);
-		$paged   = $filter->rows > 0 ? array_slice($allRows, $filter->offset(), $filter->rows) : $allRows;
-
-		$probes = [];
-
-		foreach ($allRows as $entry) {
-			if ($entry['probe'] !== '') {
-				$probes[$entry['probe']] = true;
-			}
-		}
-
-		$probeList = array_keys($probes);
-		sort($probeList);
+		$filter    = $filter ?? new TargetFilter();
+		$viewData  = $this->buildViewData($devices, $filter);
+		$allRows   = $viewData['rows'];
+		$probeList = $viewData['probes'];
+		$total     = count($allRows);
+		$paged     = $filter->rows > 0 ? array_slice($allRows, $filter->offset(), $filter->rows) : $allRows;
 
 		$this->renderFilterBar($filter, $probeList, $total, $hostId);
 
@@ -215,7 +243,7 @@ final class ViewPage {
 		print '</select></td>';
 		print '<td><label for="sp_view_rows">Rows</label> <select id="sp_view_rows" name="rows">';
 
-		foreach (TargetFilter::PAGE_SIZE_LABELS as $value => $label) {
+		foreach ($filter->pageSizeOptions() as $value => $label) {
 			$selected = $filter->rows === $value ? ' selected' : '';
 			print '<option value="' . $value . '"' . $selected . '>' . html_escape($label) . '</option>';
 		}

@@ -86,12 +86,12 @@ final class DoctorChecks {
 		$totalSeries   = 0;
 		$staleTargets  = [];
 		$breachedCount = 0;
-		$expectedFiles = [];
+		$readableFiles = [];
 
 		foreach ($targets as $target) {
 			foreach ($target->locations() as $location) {
 				$totalSeries++;
-				$expectedFiles[] = $target->path->rrdFile($this->settings->mountPath, $location);
+				$readableFiles[] = $target->path->rrdFile($this->settings->mountPath, $location);
 				$obs             = null;
 
 				foreach ($obsMap[$target->id?->value] ?? [] as $candidate) {
@@ -112,11 +112,19 @@ final class DoctorChecks {
 			}
 		}
 
+		$ownedFiles = [];
+
+		foreach ($this->targets->presentForPoller($pollerId) as $target) {
+			foreach ($target->locations() as $location) {
+				$ownedFiles[] = $target->path->rrdFile($this->settings->mountPath, $location);
+			}
+		}
+
 		return [
 			$this->staleTargetsResult($totalSeries, $staleTargets),
 			$this->freshnessBreachesResult($totalSeries, $breachedCount),
-			$this->orphanRrdsResult($expectedFiles),
-			$this->configPathResult($expectedFiles),
+			$this->orphanRrdsResult($ownedFiles),
+			$this->configPathResult($readableFiles),
 		];
 	}
 
@@ -225,22 +233,50 @@ final class DoctorChecks {
 			);
 		}
 
-		$scan    = $this->orphanScanner->scan($this->settings->mountPath, $expectedFiles);
-		$orphans = $scan['orphans'];
+		$scan         = $this->orphanScanner->scan($this->settings->mountPath, $expectedFiles);
+		$orphans      = $scan['orphans'];
+		$unreadable   = $scan['unreadable_dirs'];
+		$depthLimited = $scan['depth_limited'];
+		$incomplete   = $scan['incomplete'] || $scan['truncated'] || $unreadable > 0 || $depthLimited;
+		$reasons      = [];
+
+		if ($scan['truncated']) {
+			$reasons[] = 'scan budget reached';
+		}
+
+		if ($depthLimited) {
+			$reasons[] = 'depth limit reached';
+		}
+
+		if ($unreadable > 0) {
+			$reasons[] = sprintf('%d unreadable %s skipped', $unreadable, $unreadable === 1 ? 'directory' : 'directories');
+		}
+
+		$note = $reasons !== [] ? ' (' . implode('; ', $reasons) . ')' : '';
 
 		if ($orphans === []) {
+			if ($incomplete) {
+				return self::result(
+					'smokeping.orphan_rrds',
+					'warn',
+					$title,
+					sprintf('Orphan SmokePing RRD scan incomplete%s', $note),
+					sprintf('Scanned %d RRD files under %s with no orphans seen, but the scan did not finish%s.', $scan['scanned'], $this->settings->mountPath, $note),
+					'Review mount directory permissions, depth, or size so the orphan RRD scan can inspect every directory.'
+				);
+			}
+
 			return self::result('smokeping.orphan_rrds', 'ok', $title, 'No orphan SmokePing RRD files detected', sprintf('Scanned %d RRD files under %s.', $scan['scanned'], $this->settings->mountPath), '');
 		}
 
 		$names = array_map(static fn (array $o): string => $o['relative'], array_slice($orphans, 0, 10));
 		$extra = count($orphans) > 10 ? ', ...' : '';
-		$trunc = $scan['truncated'] ? ' (scan budget reached)' : '';
 
 		return self::result(
 			'smokeping.orphan_rrds',
 			'warn',
 			$title,
-			sprintf('%d orphan SmokePing RRD file(s) found%s', count($orphans), $trunc),
+			sprintf('%d orphan SmokePing RRD file(s) found%s', count($orphans), $note),
 			'Unowned RRD files: ' . implode(', ', $names) . $extra,
 			'Archive or remove unowned RRD files that no longer belong to active SmokePing targets.'
 		);
@@ -254,8 +290,10 @@ final class DoctorChecks {
 	 */
 	private function configPathResult(array $expectedFiles): array {
 		$configFinding = HealthCheck::configFile($this->settings->configFile, $this->readerHost, $this->settings->pollerId);
-		$mountFindings = $this->mountCheck->check($this->settings->mountPath, $this->rraPath, $expectedFiles);
-		$all           = array_merge([$configFinding], $mountFindings);
+		$mountFindings = $this->readerHost
+			? $this->mountCheck->check($this->settings->mountPath, $this->rraPath, $expectedFiles)
+			: [new Finding('mount', HealthLevel::Unknown, sprintf('Mount check runs only on the SmokePing reader poller (poller %d).', $this->settings->pollerId))];
+		$all = array_merge([$configFinding], $mountFindings);
 
 		$worst   = HealthLevel::Ok;
 		$details = [];

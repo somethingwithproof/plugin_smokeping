@@ -136,6 +136,23 @@ describe('TargetFilter, TargetRepository::filteredForPoller, and ViewPage filter
 				'rows'     => 50,
 				'page'     => 3,
 			]);
+
+		// Extreme page values must clamp before multiplication so offset() never overflows to float
+		$hugePage50 = new TargetFilter('', '', 'all', 'all', 'all', PHP_INT_MAX, 50);
+		expect($hugePage50->offset())->toBeInt()
+			->and($hugePage50->offset())->toBeLessThanOrEqual(PHP_INT_MAX)
+			->and($hugePage50->page)->toBeLessThan(PHP_INT_MAX);
+
+		$hugePage1 = new TargetFilter('', '', 'all', 'all', 'all', PHP_INT_MAX, 1);
+		expect($hugePage1->offset())->toBe(PHP_INT_MAX - 1);
+
+		// Custom accepted page sizes (e.g. 500 or 75) are preserved in selector options
+		expect((new TargetFilter('', '', 'all', 'all', 'all', 1, 500))->pageSizeOptions())->toBe([
+			0 => 'All', 25 => '25', 50 => '50', 100 => '100', 200 => '200', 500 => '500',
+		])
+			->and((new TargetFilter('', '', 'all', 'all', 'all', 1, 75))->pageSizeOptions())->toBe([
+				0 => 'All', 25 => '25', 50 => '50', 75 => '75', 100 => '100', 200 => '200',
+			]);
 	});
 
 	it('handles unlimited rows, gone presence, and unmapped filtering in SQL', function () {
@@ -259,6 +276,14 @@ describe('TargetFilter, TargetRepository::filteredForPoller, and ViewPage filter
 		$htmlFirst = (string) ob_get_clean();
 		expect($htmlFirst)->toContain('Next')
 			->and($htmlFirst)->toContain('Paris');
+
+		// Filtering to FPing or non-matching search still keeps all permitted probes and custom rows=500 selectable
+		ob_start();
+		$page->render([10 => 'Edge'], new TargetFilter('nomatch', 'FPing', 'all', 'all', 'all', 1, 500), 0);
+		$htmlFiltered = (string) ob_get_clean();
+		expect($htmlFiltered)->toContain('<option value="DNS">DNS</option>')
+			->and($htmlFiltered)->toContain('<option value="FPing" selected>FPing</option>')
+			->and($htmlFiltered)->toContain('<option value="500" selected>500</option>');
 	});
 
 	it('renders InventoryPage with filter bar, pagination, device visibility, and re-link proposals', function () {
@@ -291,17 +316,22 @@ describe('TargetFilter, TargetRepository::filteredForPoller, and ViewPage filter
 
 		$page = new InventoryPage(new TargetRepository(false));
 		ob_start();
-		$page->render(1, [10 => 'Edge Router'], new TargetFilter('', 'FPing', 'present', 'all', 'all', 2, 1));
+		$page->render(1, [10 => 'Edge Router'], new TargetFilter('', 'FPing', 'present', 'all', 'all', 2, 500));
 		$html = (string) ob_get_clean();
 
 		expect($html)->toContain('Europe/paris')
 			->and($html)->toContain('Europe/unmapped')
 			->and($html)->toContain('Add to Cacti')
 			->and($html)->not->toContain('Secret/other')
-			->and($html)->toContain('Page 2 of 3')
-			->and($html)->toContain('Previous')
-			->and($html)->toContain('Next')
+			->and($html)->toContain('<option value="500" selected>500</option>')
 			->and($html)->toContain('Europe/old');
+
+		ob_start();
+		$page->render(1, [10 => 'Edge Router'], new TargetFilter('', 'FPing', 'present', 'all', 'all', 2, 1));
+		$pagedHtml = (string) ob_get_clean();
+		expect($pagedHtml)->toContain('Page 2 of 3')
+			->and($pagedHtml)->toContain('Previous')
+			->and($pagedHtml)->toContain('Next');
 	});
 });
 
@@ -340,26 +370,60 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 			->and($finding->message)->toContain('re-link proposal #9');
 	});
 
-	it('respects the file budget on large directories and formats all HealthCheck::orphanRrds states', function () {
+	it('respects the file budget, depth limit, and unreadable directories in OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 		$scan = (new OrphanRrdScanner(1, 5.0))->scan($this->mount, []);
 
 		expect($scan['truncated'])->toBeTrue()
+			->and($scan['incomplete'])->toBeTrue()
 			->and($scan['scanned'])->toBe(1);
+
+		// Depth limit prevents descending into Europe/ and Local/ -> marked incomplete
+		$depthScan = (new OrphanRrdScanner(20000, 5.0, 0))->scan($this->mount, []);
+		expect($depthScan['depth_limited'])->toBeTrue()
+			->and($depthScan['incomplete'])->toBeTrue()
+			->and($depthScan['orphans'])->toBe([]);
+		$depthFinding = HealthCheck::orphanRrds($depthScan, []);
+		expect($depthFinding->level)->toBe(HealthLevel::Warning)
+			->and($depthFinding->message)->toContain('depth limit reached');
+
+		// Truncated scan with 0 orphans must warn rather than report clean Ok
+		$truncZero = HealthCheck::orphanRrds(['orphans' => [], 'scanned' => 20000, 'truncated' => true], []);
+		expect($truncZero->level)->toBe(HealthLevel::Warning)
+			->and($truncZero->message)->toContain('scan budget reached');
+
+		// Unreadable child directory marks scan incomplete and warns
+		if (posix_getuid() !== 0) {
+			mkdir($this->mount . '/Locked', 0755, true);
+			touch($this->mount . '/Locked/hidden.rrd');
+			chmod($this->mount . '/Locked', 0000);
+
+			try {
+				$lockedScan = (new OrphanRrdScanner())->scan($this->mount, [$this->mount . '/Europe/paris.rrd', $this->mount . '/Local/LocalMachine.rrd']);
+				expect($lockedScan['unreadable_dirs'])->toBe(1)
+					->and($lockedScan['incomplete'])->toBeTrue();
+				$lockedFinding = HealthCheck::orphanRrds($lockedScan, []);
+				expect($lockedFinding->level)->toBe(HealthLevel::Warning)
+					->and($lockedFinding->message)->toContain('1 unreadable directory skipped');
+			} finally {
+				chmod($this->mount . '/Locked', 0755);
+			}
+		}
 
 		expect(HealthCheck::orphanRrds(null, [])->level)->toBe(HealthLevel::Unknown)
 			->and(HealthCheck::orphanRrds(['orphans' => [], 'scanned' => 2, 'truncated' => false], [])->level)->toBe(HealthLevel::Ok)
 			->and(HealthCheck::orphanRrds(['orphans' => [['relative' => 'a.rrd', 'path' => '/a.rrd', 'size' => 1, 'mtime' => 1]], 'scanned' => 1, 'truncated' => true], [])->message)->toContain('scan budget');
 	});
 
-	it('renders HealthPage with orphan RRD check, alert conversion table, and Thold preview screens', function () {
+	it('renders HealthPage with orphan RRD check, disabled-target ownership, non-reader mount gating, and Thold preview screens', function () {
 		$rraRoot = dirname($this->mount);
 		$clock   = new FixedClock(1700001000);
+		touch($this->mount . '/Europe/disabled.rrd');
 		$GLOBALS['__smokeping_options']         = [];
 		$GLOBALS['__smokeping_db_table_exists'] = true;
 		$GLOBALS['__smokeping_db_row']          = [
 			'poller_id' => 1, 'run_started' => 1700000900, 'run_finished' => 1700000950,
 			'run_duration' => 1.0, 'series_total' => 1, 'series_read' => 1,
-			'budget_overruns' => 0, 'inventory_at' => 1700000900, 'inventory_status' => 'ok', 'inventory_targets' => 1,
+			'budget_overruns' => 0, 'inventory_at' => 1700000900, 'inventory_status' => 'ok', 'inventory_targets' => 2,
 			'pending' => 0, 'failed' => 0,
 		];
 		$GLOBALS['__smokeping_db_assoc'] = static function (string $sql): array {
@@ -369,6 +433,21 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 					'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'enabled',
 					'alerts' => 'highloss',
 				]];
+			}
+
+			if (str_contains($sql, 'FROM plugin_smokeping_target')) {
+				return [
+					[
+						'id' => 1, 'poller_id' => 1, 'path' => 'Europe/paris', 'host' => 'paris.example',
+						'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'enabled',
+						'alerts' => 'highloss',
+					],
+					[
+						'id' => 2, 'poller_id' => 1, 'path' => 'Europe/disabled', 'host' => 'disabled.example',
+						'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'disabled',
+						'alerts' => '',
+					],
+				];
 			}
 
 			return [];
@@ -395,8 +474,22 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 		$page->render($settings, $rraRoot, PHP_BINARY, true);
 		$healthHtml = (string) ob_get_clean();
 		expect($healthHtml)->toContain('orphan_rrds')
+			->and($healthHtml)->toContain('Local/LocalMachine.rrd')
+			->and($healthHtml)->not->toContain('Europe/disabled.rrd')
 			->and($healthHtml)->toContain('Convert to Thold')
 			->and($healthHtml)->toContain('Europe/paris');
+
+		// Non-reader host must gate mount check instead of reporting mount error
+		$remoteSettings = Settings::fromRow([
+			'smokeping_poller_id'   => '2',
+			'smokeping_mount_path'  => '/outside/nonexistent/mount',
+			'smokeping_config_file' => '/nonexistent/config',
+		], $rraRoot);
+		ob_start();
+		$page->render($remoteSettings, $rraRoot, PHP_BINARY, false);
+		$remoteHealthHtml = (string) ob_get_clean();
+		expect($remoteHealthHtml)->toContain('Mount check runs only on the SmokePing reader poller (poller 2).')
+			->and($remoteHealthHtml)->not->toContain('not inside the Cacti RRA path');
 
 		// Preview with supported translation + summary source renders POST form.
 		ob_start();
@@ -457,8 +550,11 @@ describe('TholdTranslator and TholdGenerator', function () {
 		expect($tholdFires)->toBe($spFires);
 	})->with([
 		'two rounds >0% after 0% baseline' => ['==0%,>0%,>0%', [0.0, 5.0, 10.0, 15.0, 0.0, 5.0, 0.0, 5.0, 5.0], true],
+		'exact complement <=10%,>10% x2'   => ['<=10%,>10%,>10%', [10.0, 15.0, 20.0, 25.0, 5.0, 15.0, 15.0], true],
+		'exact complement <20%,>=20% x2'   => ['<20%,>=20%,>=20%', [15.0, 20.0, 25.0, 10.0, 20.0, 20.0], true],
 		'consecutive >10% x2'              => ['>10%,>10%', [0.0, 10.0, 15.0, 20.0, 25.0, 5.0, 15.0], false],
 		'consecutive >=20% x2'             => ['>=20%,>=20%', [0.0, 15.0, 20.0, 25.0, 10.0, 20.0, 20.0], false],
+		'unaligned >=21% x2 (20 pings)'    => ['>=21%,>=21%', [0.0, 20.0, 20.0, 25.0, 25.0, 20.0, 25.0], false],
 		'complete loss ==100% x2'          => ['==100%,==100%', [0.0, 95.0, 100.0, 100.0, 50.0, 100.0], false],
 	]);
 
@@ -480,11 +576,60 @@ describe('TholdTranslator and TholdGenerator', function () {
 			->and($res['skipped'])->toHaveCount(1)
 			->and($GLOBALS['__smokeping_db_exec'])->toBe([]);
 	})->with([
-		'rtt pattern'        => [['name' => 'highrtt', 'type' => 'rtt', 'pattern' => '>100,>100']],
-		'wildcard decay'     => [['name' => 'someloss', 'type' => 'loss', 'pattern' => '>0%,*12*,>0%,*12*,>0%']],
-		'mixed levels'       => [['name' => 'ramp', 'type' => 'loss', 'pattern' => '>10%,>20%']],
-		'non-100% equality'  => [['name' => 'half', 'type' => 'loss', 'pattern' => '==50%,==50%']],
+		'rtt pattern'                 => [['name' => 'highrtt', 'type' => 'rtt', 'pattern' => '>100,>100']],
+		'wildcard decay'              => [['name' => 'someloss', 'type' => 'loss', 'pattern' => '>0%,*12*,>0%,*12*,>0%']],
+		'mixed levels'                => [['name' => 'ramp', 'type' => 'loss', 'pattern' => '>10%,>20%']],
+		'non-100% equality'           => [['name' => 'half', 'type' => 'loss', 'pattern' => '==50%,==50%']],
+		'stricter baseline <=5%,>10%' => [['name' => 'gap', 'type' => 'loss', 'pattern' => '<=5%,>10%,>10%']],
+		'strict baseline <10%,>10%'   => [['name' => 'strictgap', 'type' => 'loss', 'pattern' => '<10%,>10%,>10%']],
+		'overlapping <=10%,>=10%'     => [['name' => 'overlap', 'type' => 'loss', 'pattern' => '<=10%,>=10%,>=10%']],
+		'inclusive zero >=0%'         => [['name' => 'always', 'type' => 'loss', 'pattern' => '>=0%,>=0%']],
+		'impossible >100%'            => [['name' => 'never', 'type' => 'loss', 'pattern' => '>100%,>100%']],
 	]);
+
+	it('converts SmokePing breach rounds to Cacti polls using target step and poller interval', function () {
+		expect(TholdTranslator::roundsToPolls(2, 300, 60))->toBe(10)
+			->and(TholdTranslator::roundsToPolls(2, 300, 300))->toBe(2)
+			->and(TholdTranslator::roundsToPolls(1, 300, 60))->toBe(5)
+			->and(TholdTranslator::roundsToPolls(2, 300, 180))->toBe(4)
+			->and(TholdTranslator::roundsToPolls(2, 60, 300))->toBe(2);
+
+		$spec21 = TholdTranslator::translate(['name' => 'ge21', 'type' => 'loss', 'pattern' => '>=21%,>=21%'], 20, 300, 60);
+		expect($spec21['supported'])->toBeTrue()
+			->and($spec21['thold_hi'])->toBe(22.5)
+			->and($spec21['breach_rounds'])->toBe(2)
+			->and($spec21['thold_fail_trigger'])->toBe(10);
+
+		expect(TholdTranslator::translate(['name' => 'nopings', 'type' => 'loss', 'pattern' => '>10%,>10%'], 0)['supported'])->toBeFalse();
+
+		$target = new Target(TargetId::fromInt(1), 1, TargetPath::fromString('Europe/paris'), 'paris.example', 'FPing', 'Paris', 'Paris', [], false, 300, 20, TargetMode::Observed, AdminState::Enabled, true, 100, 200, '', 'highloss');
+		$defs   = ['highloss' => ['name' => 'highloss', 'type' => 'loss', 'pattern' => '>10%,>10%', 'comment' => '', 'edgetrigger' => false]];
+
+		$GLOBALS['__smokeping_db_exec']         = [];
+		$GLOBALS['__smokeping_db_table_exists'] = true;
+		$GLOBALS['__smokeping_db_assoc']        = [['local_data_id' => 44, 'host_id' => 7, 'location' => '']];
+		$GLOBALS['__smokeping_db_cell']         = static fn (string $sql): int => str_contains($sql, 'ORDER BY id DESC') ? 610 : (str_contains($sql, 'FROM data_template_rrd') ? 88 : (str_contains($sql, 'FROM plugin_smokeping_object') ? 99 : 0));
+
+		$gen  = new TholdGenerator(new TargetRepository(false), new ObjectRepository(false), new CactiObjectRepository(false), 60);
+		$plan = $gen->preview($target, $defs);
+		expect($plan['step'])->toBe(300)
+			->and($plan['poller_interval'])->toBe(60)
+			->and($plan['translations'][0]['thold_fail_trigger'])->toBe(10)
+			->and($plan['translations'][0]['breach_rounds'])->toBe(2);
+
+		$applied     = $gen->apply($target, $defs);
+		$insertCalls = array_values(array_filter($GLOBALS['__smokeping_db_exec'], static fn (array $q): bool => str_contains($q['sql'], 'INSERT INTO thold_data')));
+		expect($applied['created'])->toHaveCount(1)
+			->and($insertCalls)->toHaveCount(1)
+			->and($insertCalls[0]['params'][6])->toBe(10);
+
+		$cacti = new CactiObjectRepository(false);
+		$page  = new HealthPage(new HealthCheck(new FixedClock(1700001000), 60), new MountCheck(''), new HealthRepository(false), new TargetRepository(false), new TemplateInstaller('/nonexistent', '/nonexistent', $cacti), $cacti);
+		ob_start();
+		$page->renderTholdPreview($plan);
+		$previewHtml = (string) ob_get_clean();
+		expect($previewHtml)->toContain('for 10 consecutive poll(s) (2 SmokePing round(s) at 300s step / 60s poll)');
+	});
 
 	it('parses SmokePing Alerts section from configuration', function () {
 		$conf = <<<'CONF'

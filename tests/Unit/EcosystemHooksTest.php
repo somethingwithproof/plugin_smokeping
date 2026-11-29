@@ -339,6 +339,63 @@ describe('AbilitiesProvider (abilities_register)', function () {
 
 		$provider->register(new stdClass());
 	});
+
+	it('ignores targets from other pollers when computing smokeping-get-health', function () {
+		$now      = 1700001000;
+		$clock    = new FixedClock($now);
+		$settings = Settings::fromRow(['smokeping_poller_id' => '2', 'smokeping_freshness_allowance' => '60'], '/rra');
+
+		$GLOBALS['__smokeping_db_assoc'] = static function (string $sql): array {
+			if (str_contains($sql, 'plugin_smokeping_mapping')) {
+				return [
+					[
+						'id' => 11, 'poller_id' => 2, 'path' => 'Poller2/ok', 'host' => 'ok.example',
+						'probe' => 'FPing', 'title' => 'Ok', 'step' => 300, 'pings' => 20,
+						'present' => 1, 'first_seen' => 1700000000, 'mapped_host_id' => 7,
+					],
+					[
+						'id' => 22, 'poller_id' => 3, 'path' => 'Poller3/stale', 'host' => 'stale.example',
+						'probe' => 'FPing', 'title' => 'Stale', 'step' => 300, 'pings' => 20,
+						'present' => 1, 'first_seen' => 1700000000, 'mapped_host_id' => 7,
+					],
+				];
+			}
+
+			return [
+				[
+					'target_id' => 11, 'location' => '', 'observed_at' => 1700000950, 'ingested_at' => 1700000960,
+					'expected_interval' => 300, 'pings' => 20, 'loss' => 0, 'median' => 0.012, 'file_present' => 1,
+				],
+				[
+					'target_id' => 22, 'location' => '', 'observed_at' => 1700000000, 'ingested_at' => 1700000010,
+					'expected_interval' => 300, 'pings' => 20, 'loss' => 0, 'median' => 0.012, 'file_present' => 1,
+				],
+			];
+		};
+		$GLOBALS['__smokeping_db_row'] = [
+			'poller_id' => 2, 'run_started' => 1700000900, 'run_finished' => 1700000955,
+			'run_duration' => 1.0, 'series_total' => 1, 'series_read' => 1,
+			'budget_overruns' => 0, 'inventory_at' => 1700000900, 'inventory_status' => 'ok', 'inventory_targets' => 1,
+		];
+
+		$provider = new AbilitiesProvider(
+			$settings,
+			new TargetRepository(false),
+			new ObservationRepository(false),
+			new HealthRepository(false),
+			new FreshnessEvaluator($clock, 60),
+			$clock,
+			300,
+			static fn (int $userId): bool => $userId === 42,
+			static fn (int $userId): array => [7 => 'Shared Device']
+		);
+
+		$health = $provider->executeGetHealth(42);
+		expect($health['poller_id'])->toBe(2)
+			->and($health['status'])->toBe('ok')
+			->and($health['freshness_breaches'])->toBe(0)
+			->and($health['stale_series'])->toBe(0);
+	});
 });
 
 describe('DoctorChecks (doctor_register_checks)', function () {
@@ -454,6 +511,84 @@ describe('DoctorChecks (doctor_register_checks)', function () {
 		$badMountDoctor = new DoctorChecks($badMountSettings, new TargetRepository(false), new ObservationRepository(false), new FreshnessEvaluator($clock, 60), new MountCheck(''), new OrphanRrdScanner(), $this->root . '/rra', true);
 		$badById        = array_column($badMountDoctor->run(), null, 'id');
 		expect($badById['smokeping.orphan_rrds']['status'])->toBe('fail');
+
+		// Non-reader host with missing mount outside rra_path must report info, never fail
+		$nonReaderBadMount = new DoctorChecks(
+			Settings::fromRow([
+				'smokeping_poller_id'   => '2',
+				'smokeping_config_file' => '/nonexistent/remote.conf',
+				'smokeping_mount_path'  => '/outside/nonexistent/mount',
+			], $this->root . '/rra'),
+			new TargetRepository(false),
+			new ObservationRepository(false),
+			new FreshnessEvaluator($clock, 60),
+			new MountCheck(''),
+			new OrphanRrdScanner(),
+			$this->root . '/rra',
+			false
+		);
+		$nonReaderById = array_column($nonReaderBadMount->run(), null, 'id');
+		expect($nonReaderById['smokeping.config_path']['status'])->toBe('info')
+			->and($nonReaderById['smokeping.orphan_rrds']['status'])->toBe('info');
+	});
+
+	it('treats disabled present targets as owned RRDs and warns on incomplete orphan scans', function () {
+		$now = 1700001000;
+		$clock = new FixedClock($now);
+		unlink($this->root . '/rra/smokeping/Europe/orphan.rrd');
+		touch($this->root . '/rra/smokeping/Europe/disabled.rrd');
+		touch($this->root . '/smokeping.conf');
+
+		$GLOBALS['__smokeping_db_assoc'] = static function (string $sql): array {
+			if (str_contains($sql, 'plugin_smokeping_target') && str_contains($sql, 'admin_state')) {
+				return [[
+					'id' => 1, 'poller_id' => 1, 'path' => 'Europe/paris', 'host' => 'paris.example',
+					'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'enabled',
+				]];
+			}
+
+			if (str_contains($sql, 'plugin_smokeping_target')) {
+				return [
+					[
+						'id' => 1, 'poller_id' => 1, 'path' => 'Europe/paris', 'host' => 'paris.example',
+						'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'enabled',
+					],
+					[
+						'id' => 2, 'poller_id' => 1, 'path' => 'Europe/disabled', 'host' => 'disabled.example',
+						'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'present' => 1, 'admin_state' => 'disabled',
+					],
+				];
+			}
+
+			return [[
+				'target_id' => 1, 'location' => '', 'observed_at' => 1700000950, 'ingested_at' => 1700000960,
+				'expected_interval' => 300, 'pings' => 20, 'loss' => 0, 'median' => 0.01, 'file_present' => 1,
+			]];
+		};
+
+		$settings = Settings::fromRow([
+			'smokeping_poller_id'           => '1',
+			'smokeping_config_file'         => $this->root . '/smokeping.conf',
+			'smokeping_mount_path'          => $this->root . '/rra/smokeping',
+			'smokeping_freshness_allowance' => '60',
+		], $this->root . '/rra');
+
+		$doctor = new DoctorChecks($settings, new TargetRepository(false), new ObservationRepository(false), new FreshnessEvaluator($clock, 60), new MountCheck(''), new OrphanRrdScanner(), $this->root . '/rra', true);
+		$byId   = array_column($doctor->run(), null, 'id');
+		expect($byId['smokeping.orphan_rrds']['status'])->toBe('ok')
+			->and($byId['smokeping.stale_targets']['status'])->toBe('ok');
+
+		// Truncated scan with 0 orphans must warn instead of reporting clean ok
+		$budgetDoctor = new DoctorChecks($settings, new TargetRepository(false), new ObservationRepository(false), new FreshnessEvaluator($clock, 60), new MountCheck(''), new OrphanRrdScanner(1, 5.0), $this->root . '/rra', true);
+		$budgetById   = array_column($budgetDoctor->run(), null, 'id');
+		expect($budgetById['smokeping.orphan_rrds']['status'])->toBe('warn')
+			->and($budgetById['smokeping.orphan_rrds']['message'])->toContain('scan budget reached');
+
+		// Depth-limited scan with 0 orphans must warn instead of reporting clean ok
+		$depthDoctor = new DoctorChecks($settings, new TargetRepository(false), new ObservationRepository(false), new FreshnessEvaluator($clock, 60), new MountCheck(''), new OrphanRrdScanner(20000, 5.0, 0), $this->root . '/rra', true);
+		$depthById   = array_column($depthDoctor->run(), null, 'id');
+		expect($depthById['smokeping.orphan_rrds']['status'])->toBe('warn')
+			->and($depthById['smokeping.orphan_rrds']['message'])->toContain('depth limit reached');
 	});
 });
 
@@ -585,5 +720,86 @@ describe('RemoteReplication (replicate_out)', function () {
 		expect($captured)->toBe([]);
 		$replication->handle(['poller_id' => 2, 'rcnn_id' => 'conn2', 'class' => 'plugins'], $replicator);
 		expect(array_keys($captured))->toHaveCount(4);
+	});
+
+	it('reconciles swapped or colliding remote target IDs before replacing remote tables and refuses on error', function () {
+		// Pure planning checks
+		expect(RemoteReplication::planTargetReconciliation(
+			[5 => ['poller_id' => 2, 'path' => 'Remote/alpha']],
+			[['id' => 5, 'poller_id' => 2, 'path' => 'Remote/alpha']]
+		))->toBe(['remap' => [], 'drop' => []]);
+
+		expect(RemoteReplication::planTargetReconciliation(
+			[
+				5 => ['poller_id' => 2, 'path' => 'Remote/alpha'],
+				6 => ['poller_id' => 2, 'path' => 'Remote/beta'],
+				7 => ['poller_id' => 2, 'path' => 'Remote/retired'],
+			],
+			[
+				['id' => 5, 'poller_id' => 2, 'path' => 'Remote/beta'],
+				['id' => 6, 'poller_id' => 2, 'path' => 'Remote/alpha'],
+			]
+		))->toBe(['remap' => [5 => 6, 6 => 5], 'drop' => [7]]);
+
+		// End-to-end handle(): swapped IDs remap cached observations before calling replicator
+		$GLOBALS['__smokeping_db_table_exists'] = true;
+		$GLOBALS['__smokeping_db_exec']         = [];
+		$GLOBALS['__smokeping_db_fail']         = null;
+		$GLOBALS['__smokeping_db_assoc']        = static function (string $sql, array $params): array {
+			if (str_contains($sql, 'SELECT id, poller_id, path FROM plugin_smokeping_target')) {
+				return [
+					['id' => 5, 'poller_id' => 2, 'path' => 'Remote/alpha'],
+					['id' => 6, 'poller_id' => 2, 'path' => 'Remote/beta'],
+				];
+			}
+
+			if (str_contains($sql, 'FROM plugin_smokeping_target WHERE poller_id = ?')) {
+				return [
+					['id' => 5, 'poller_id' => 2, 'path' => 'Remote/beta'],
+					['id' => 6, 'poller_id' => 2, 'path' => 'Remote/alpha'],
+				];
+			}
+
+			if (str_contains($sql, 'FROM plugin_smokeping_observation WHERE target_id IN')) {
+				return [
+					[
+						'target_id' => 5, 'location' => '', 'observed_at' => 1700000900, 'ingested_at' => 1700000910,
+						'expected_interval' => 300, 'pings' => 20, 'loss' => 1.0, 'median' => 0.015, 'file_present' => 1, 'revision' => 'r1',
+					],
+				];
+			}
+
+			return [];
+		};
+
+		$replication = new RemoteReplication(new TargetRepository(false), new ObjectRepository(false));
+		$replicated  = [];
+		$replicator  = static function ($rcnnId, array $rows, string $table, int $pollerId) use (&$replicated): void {
+			$replicated[$table] = $rows;
+		};
+
+		$replication->handle(
+			['remote_poller_id' => 2, 'rcnn_id' => 'conn2', 'class' => 'all'],
+			$replicator,
+			new TargetRepository(false),
+			new ObservationRepository(false)
+		);
+
+		expect($replicated)->toHaveKey('plugin_smokeping_target');
+		$replaceCalls = array_values(array_filter($GLOBALS['__smokeping_db_exec'], static fn (array $q): bool => str_contains($q['sql'], 'REPLACE INTO plugin_smokeping_observation')));
+		expect($replaceCalls)->toHaveCount(1)
+			->and($replaceCalls[0]['params'][0])->toBe(6);
+
+		// When observation reconciliation fails, replication is refused without calling replicator
+		$replicated                    = [];
+		$GLOBALS['__smokeping_db_fail'] = 'DELETE FROM plugin_smokeping_observation';
+		$replication->handle(
+			['remote_poller_id' => 2, 'rcnn_id' => 'conn2', 'class' => 'all'],
+			$replicator,
+			new TargetRepository(false),
+			new ObservationRepository(false)
+		);
+		expect($replicated)->toBe([]);
+		$GLOBALS['__smokeping_db_fail'] = null;
 	});
 });

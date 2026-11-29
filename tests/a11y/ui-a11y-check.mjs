@@ -38,11 +38,14 @@ async function checkLabeledControls(page, ids, label) {
 			problems.push(`missing #${id}`);
 			continue;
 		}
-		// Verify a non-empty label or resolved ARIA name exists in the DOM for the native control.
+		// Verify a non-empty label or resolved ARIA name exists in the DOM for the control.
+		// Cacti's jQuery UI selectmenu repoints <label for="id"> to <label for="id-button">.
 		const hasLabelText = await page.evaluate((controlId) => {
 			const el = document.getElementById(controlId);
 			if (!el) return false;
-			const lbl = document.querySelector(`label[for="${CSS.escape(controlId)}"]`);
+			const lbl =
+				document.querySelector(`label[for="${CSS.escape(controlId)}"]`) ||
+				document.querySelector(`label[for="${CSS.escape(`${controlId}-button`)}"]`);
 			if (lbl && lbl.textContent && lbl.textContent.trim().length > 0) return true;
 			const ariaLabel = el.getAttribute('aria-label');
 			if (ariaLabel && ariaLabel.trim().length > 0) return true;

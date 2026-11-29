@@ -64,10 +64,12 @@ if ($viewRealm < 101) {
 // The suite also logs in as the administrator.
 db_execute_prepared("UPDATE user_auth SET password = ?, must_change_password = '', password_change = '', enabled = 'on', locked = '', failed_attempts = 0 WHERE id = 1", array(password_hash($password, PASSWORD_DEFAULT)));
 
-$adminRealm = (int) db_fetch_cell_prepared("SELECT id + 100 FROM plugin_realms WHERE plugin = 'smokeping' AND file LIKE ?", array('smokeping_inventory.php%'));
+$adminRealm    = (int) db_fetch_cell_prepared("SELECT id + 100 FROM plugin_realms WHERE plugin = 'smokeping' AND file LIKE ?", array('smokeping_inventory.php%'));
+$operatorRealm = (int) db_fetch_cell_prepared("SELECT id + 100 FROM plugin_realms WHERE plugin = 'smokeping' AND file = ?", array('smokeping_operator.php'));
 
 $users = array(
 	'restricted' => array('policy' => 2, 'realms' => array(7, $viewRealm, $adminRealm), 'devices' => array((int) $deviceA)),
+	'operator'   => array('policy' => 2, 'realms' => array(7, $operatorRealm), 'devices' => array((int) $deviceA)),
 	'scoped'  => array('policy' => 2, 'realms' => array(7, $viewRealm), 'devices' => array((int) $deviceA)),
 	'revoked' => array('policy' => 2, 'realms' => array(7, $viewRealm), 'devices' => array((int) $deviceA)),
 	'broad'   => array('policy' => 1, 'realms' => array(7, $viewRealm), 'devices' => array()),

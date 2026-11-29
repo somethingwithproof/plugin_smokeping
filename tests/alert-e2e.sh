@@ -217,4 +217,86 @@ health=$(php -r 'chdir("/cacti"); include("./include/cli_check.php"); include_on
 case "$health" in ok*2.7.3*) result PASS health-loss-colors "$health" ;; *) result FAIL health-loss-colors "$health" ;; esac
 rm -f /usr/share/perl5/Smokeping.pm
 
+# 7. SmokePing-to-Thold conversion (CLI + HTTP) against real plugin_thold.
+# Configure both a supported consecutive loss pattern (>10%,>10%) and an
+# unsupported wildcard pattern, and set poller_interval=60 so round-to-poll
+# conversion (2 rounds at 300s step / 60s poll -> 10 polls) is verified end-to-end.
+{
+	printf '*** General ***\nowner = o\ncontact = o@example.net\ncgiurl = http://localhost/\nimgcache = /c\nimgurl = c\ndatadir = /cacti/rra/smokeping\npiddir = /run\nsmokemail = /m\n'
+	printf '*** Database ***\nstep = 300\npings = 20\n*** Presentation ***\ntemplate = /t\n+ overview\nwidth = 600\nheight = 50\n+ detail\nwidth = 600\nheight = 200\n'
+	printf '*** Probes ***\n+ FPing\nbinary = /usr/bin/fping\n'
+	printf '*** Alerts ***\nto = alertee@example.net\nfrom = smokealert@example.net\n+ someloss\ntype = loss\npattern = >0%%,*12*,>0%%,*12*,>0%%\ncomment = loss 3 times in a row\n+ highloss\ntype = loss\npattern = >10%%,>10%%\ncomment = two consecutive rounds above 10%% loss\n'
+	printf '*** Targets ***\nprobe = FPing\nmenu = Top\ntitle = Top\n'
+	printf '+ Alert\nmenu = Alert\ntitle = Alert\n++ gateway\nhost = gateway.example\nalerts = someloss, highloss\n++ stale\nhost = stale.example\nalerts = highloss\n'
+} > /cacti/rra/smokeping/alert.conf
+conf_sha_before=$(sha256sum /cacti/rra/smokeping/alert.conf | awk '{print $1}')
+$L set_setting "poller_interval=60" >/dev/null
+php $P/poller_smokeping.php --inventory >/dev/null 2>&1
+
+before_tholds=$(q "SELECT COUNT(*) FROM thold_data" | jcell)
+dry_out=$(php $P/cli/smokeping.php thold-generate Alert/gateway 2>&1)
+after_dry=$(q "SELECT COUNT(*) FROM thold_data" | jcell)
+case "$dry_out" in
+	*"SUPPORTED highloss"*"> 10% for 10 consecutive poll(s) (2 round(s) at 300s step / 60s poll)"*"UNSUPPORTED someloss"*)
+		[ "$after_dry" = "$before_tholds" ] && result PASS thold-generate-cli-dryrun "converted 2 rounds to 10 polls, skipped someloss, wrote 0 rows" || result FAIL thold-generate-cli-dryrun "dry run wrote rows ($before_tholds -> $after_dry)" ;;
+	*) result FAIL thold-generate-cli-dryrun "$dry_out" ;;
+esac
+
+apply_out=$(php $P/cli/smokeping.php thold-generate Alert/gateway --apply 2>&1)
+gen_row=$(q "SELECT ROUND(thold_hi, 0) AS hi, thold_fail_trigger, thold_enabled FROM thold_data WHERE local_data_id = $sds AND name = 'SmokePing Alert/gateway (master) [highloss]'" | jcell)
+someloss_cnt=$(q "SELECT COUNT(*) FROM thold_data WHERE local_data_id = $sds AND name LIKE '%[someloss]%'" | jcell)
+[ "$gen_row" = "10 10 on" ] && [ "$someloss_cnt" = "0" ] \
+	&& result PASS thold-generate-cli-apply "created highloss threshold (hi=10, trigger=10 polls), skipped someloss" \
+	|| result FAIL thold-generate-cli-apply "row='$gen_row', someloss=$someloss_cnt, out='$apply_out'"
+
+dup_out=$(php $P/cli/smokeping.php thold-generate Alert/gateway --apply 2>&1)
+gen_cnt=$(q "SELECT COUNT(*) FROM thold_data WHERE local_data_id = $sds AND name = 'SmokePing Alert/gateway (master) [highloss]'" | jcell)
+[ "$gen_cnt" = "1" ] && echo "$dup_out" | grep -q 'already exists' \
+	&& result PASS thold-generate-cli-idempotent "second --apply skipped existing threshold" \
+	|| result FAIL thold-generate-cli-idempotent "cnt=$gen_cnt, out='$dup_out'"
+
+# HTTP Thold preview & CSRF-protected POST create via smokeping_health.php.
+W=$(mktemp -d)
+BASE=http://127.0.0.1:8098/cacti
+mkdir -p /var/www && ln -sfn /cacti /var/www/cacti
+(cd /var/www && php -S 127.0.0.1:8098 -t /var/www > "$W/web.log" 2>&1 &)
+n=0; until curl -s -o /dev/null "$BASE/index.php" || [ $n -ge 30 ]; do sleep 1; n=$((n + 1)); done
+SP_PW=$(php -r 'echo bin2hex(random_bytes(12));')
+SP_PW=$SP_PW php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("UPDATE user_auth SET password = ?, must_change_password = \"\", password_change = \"\", enabled = \"on\", locked = \"\", failed_attempts = 0 WHERE id = 1", array(password_hash(getenv("SP_PW"), PASSWORD_DEFAULT)));'
+jar="$W/admin.jar"; : > "$jar"
+tok=$(curl -s -c "$jar" "$BASE/index.php" | grep -o "name='__csrf_magic' value=\"[^\"]*\"" | head -1 | sed 's/.*value="//;s/"$//')
+curl -s -b "$jar" -c "$jar" -o /dev/null --data-urlencode "__csrf_magic=$tok" --data "action=login&login_username=admin" --data-urlencode "login_password=$SP_PW" "$BASE/index.php"
+
+prev_html=$(curl -s -b "$jar" -c "$jar" "$BASE/plugins/smokeping/smokeping_health.php?action=thold_preview&target=Alert/stale")
+stale_cnt0=$(q "SELECT COUNT(*) FROM thold_data WHERE local_data_id = $sds2 AND name LIKE '%[highloss]%'" | jcell)
+echo "$prev_html" | grep -q 'for 10 consecutive poll(s) (2 SmokePing round(s) at 300s step / 60s poll)' && echo "$prev_html" | grep -q 'Create Thold Threshold(s)' && [ "$stale_cnt0" = "0" ] \
+	&& result PASS thold-generate-http-preview "GET thold_preview shows converted trigger and writes nothing" \
+	|| result FAIL thold-generate-http-preview "cnt=$stale_cnt0"
+
+curl -s -b "$jar" -c "$jar" -o /dev/null "$BASE/plugins/smokeping/smokeping_health.php?action=thold_create&target=Alert/stale"
+stale_cnt_get=$(q "SELECT COUNT(*) FROM thold_data WHERE local_data_id = $sds2 AND name LIKE '%[highloss]%'" | jcell)
+[ "$stale_cnt_get" = "0" ] \
+	&& result PASS thold-generate-http-get-refused "GET thold_create writes nothing" \
+	|| result FAIL thold-generate-http-get-refused "cnt=$stale_cnt_get"
+
+ptok=$(echo "$prev_html" | grep -o "name='__csrf_magic' value=\"[^\"]*\"" | head -1 | sed 's/.*value="//;s/"$//')
+curl -s -b "$jar" -c "$jar" -o /dev/null --data-urlencode "__csrf_magic=$ptok" --data "action=thold_create&target=Alert/stale" "$BASE/plugins/smokeping/smokeping_health.php"
+stale_row=$(q "SELECT ROUND(thold_hi, 0) AS hi, thold_fail_trigger, thold_enabled FROM thold_data WHERE local_data_id = $sds2 AND name = 'SmokePing Alert/stale (master) [highloss]'" | jcell)
+[ "$stale_row" = "10 10 on" ] \
+	&& result PASS thold-generate-http-create "POST thold_create created real Thold threshold (hi=10, trigger=10)" \
+	|| result FAIL thold-generate-http-create "row='$stale_row'"
+
+conf_sha_after=$(sha256sum /cacti/rra/smokeping/alert.conf | awk '{print $1}')
+[ "$conf_sha_before" = "$conf_sha_after" ] \
+	&& result PASS thold-generate-config-untouched "alert.conf stayed byte-identical (observe mode)" \
+	|| result FAIL thold-generate-config-untouched "sha changed"
+
+# Missing config surfaces an operator-facing error banner on thold_preview instead of failing silently.
+$L set_setting "smokeping_config_file=/nonexistent/missing.conf" >/dev/null
+err_html=$(curl -s -b "$jar" -c "$jar" "$BASE/plugins/smokeping/smokeping_health.php?action=thold_preview&target=Alert/stale")
+echo "$err_html" | grep -q 'Cannot read SmokePing alerts from' && echo "$err_html" | grep -q 'missing\.conf' \
+	&& result PASS thold-generate-http-config-error "missing SmokePing config surfaces error message on preview" \
+	|| result FAIL thold-generate-http-config-error "missing config error not shown"
+rm -rf "$W"
+
 exit $fail

@@ -331,6 +331,10 @@ switch ($action) {
 		include(__DIR__ . '/operator-roles.php');
 
 		break;
+	case 'integration_checks':
+		include(__DIR__ . '/integration-checks.php');
+
+		break;
 	case 'state':
 		break;
 	default:

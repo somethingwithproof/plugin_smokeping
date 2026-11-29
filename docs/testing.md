@@ -2,9 +2,10 @@
 
 | Suite | Where it runs | What it needs |
 |---|---|---|
-| Unit and integration tests (Pest), PHPStan, PHP 8.0 entry-point lint, translation template check | CI, every pull request | Cacti checked out with the plugin under `plugins/`, MariaDB |
+| Unit and integration tests (Pest: lifecycle, roles, SQL filtering, ecosystem hooks, and remote replication), PHPStan, PHP 8.0 entry-point lint, translation template check | CI, every pull request | Cacti checked out with the plugin under `plugins/`, MariaDB |
 | `tests/oracle/run.sh`: the plugin's reader of SmokePing's configuration against SmokePing's own parser (2.7.3, 2.8.2, 2.9.0) | CI | Docker |
-| The end-to-end runners, `tests/run-*-e2e.sh`: objects, permissions, alert, config, restore, release, failure, import, reader | CI, on Cacti `release/1.2.31` and `1.2.x`; and locally | Docker, MariaDB, the test image |
+| The end-to-end runners, `tests/run-*-e2e.sh`: objects, permissions (including operator triage, HTTP filtering/pagination, CSV export, and orphan RRD detection), alert (including CLI and HTTP SmokePing-to-Thold conversion), config, restore, release, failure, import, reader | CI, on Cacti `release/1.2.31` and `1.2.x`; and locally | Docker, MariaDB, the test image |
+| `tests/a11y/ui-a11y-check.mjs`: headless Chromium UI and accessibility verification across view, inventory, health/Thold preview, operator triage, and graph link pages | CI, on Cacti `release/1.2.31`; and locally | Node.js, Playwright Chromium, Cacti, MariaDB |
 | `tests/run-smokeping-e2e.sh`: the plugin against SmokePing 2.7.3, 2.8.2 and 2.9.0 running in containers, each measuring a target that answers and one that cannot | CI, on Cacti `release/1.2.31` and `1.2.x`; and locally | As above, plus network access to build the SmokePing images |
 | `tests/run-fidelity-e2e.sh` (`tests/fidelity/run.sh`): the graph templates against SmokePing's own graph definition in each package | CI, on Cacti `release/1.2.31`; and locally | As above |
 | `tests/docs-commands.sh`: the install guide's commands on a real distribution | CI, on Debian 13 and AlmaLinux 9; and locally | A privileged container |
@@ -69,4 +70,4 @@ For each Cacti tree (1.2.31, then the 1.2.32 copy) it:
 
 It never writes to `/var/lib/smokeping` or `/etc/smokeping`, and never touches the `smokeping` or `apache2` services. `LIVE_SECONDS` (330) and `LIVE_CYCLES` (5) set the shortest poller run; shorten them only to debug the suite.
 
-The plugin does not walk SmokePing's data directory: the inventory comes from SmokePing's configuration, so `__cgi/`, `__sortercache/` and a file no target owns are never read, listed or reported. The suite asserts that, and records as `INFO` that the health page has no report of files that belong to no target.
+The reader and inventory never walk SmokePing's data directory: inventory comes from SmokePing's configuration, so `__cgi/`, `__sortercache/`, and unowned files are never read or imported as targets. On the reader poller, the health page's read-only `orphan_rrds` check runs a bounded `OrphanRrdScanner` walk that skips `__cgi/`, `__sortercache/`, and symbolic links, and the live suite asserts that `Local/LocalMachine.rrd` is reported there while `__cgi/` and `__sortercache/` are skipped.

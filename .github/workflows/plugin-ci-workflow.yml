@@ -527,6 +527,155 @@ jobs:
           ${{ github.workspace }}/cacti/log/cacti.log
         if-no-files-found: ignore
 
+  # Headless Chromium UI and accessibility checks across all SmokePing pages
+  # (view, inventory, health/Thold preview, operator triage, and graph link).
+  ui-a11y:
+    name: Browser UI and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mariadb:
+        image: mariadb:11.8@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fde7d16c3b165a331f15
+        env:
+          MYSQL_ROOT_PASSWORD: cactiroot
+          MYSQL_DATABASE: cacti
+          MYSQL_USER: cactiuser
+          MYSQL_PASSWORD: cactiuser
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    steps:
+    - name: Checkout Cacti
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        repository: Cacti/cacti
+        ref: release/1.2.31
+        path: cacti
+
+    - name: Checkout smokeping plugin
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        path: cacti/plugins/smokeping
+
+    - name: Install PHP 8.4
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: '8.4'
+        extensions: intl, mysql, gd, ldap, gmp, xml, curl, json, mbstring, snmp
+        ini-values: "post_max_size=256M, max_execution_time=60, date.timezone=UTC"
+        coverage: none
+
+    - name: Install system dependencies and Playwright Chromium
+      run: |
+        set -euo pipefail
+        sudo apt-get update
+        sudo apt-get install -y rrdtool gettext mariadb-client
+        mkdir -p "$RUNNER_TEMP/pw"
+        npm --prefix "$RUNNER_TEMP/pw" install --no-save playwright@1.52.0
+        "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+
+    - name: Initialize Cacti and SmokePing fixtures
+      run: |
+        set -euo pipefail
+        printf '[client]\nuser = root\npassword = cactiroot\nhost = 127.0.0.1\n' > ~/.my.cnf
+        chmod 600 ~/.my.cnf
+        mariadb -e "CREATE USER IF NOT EXISTS 'cactiuser'@'127.0.0.1' IDENTIFIED BY 'cactiuser';"
+        mariadb -e "GRANT ALL PRIVILEGES ON cacti.* TO 'cactiuser'@'127.0.0.1';"
+        mariadb -e "GRANT SELECT ON mysql.time_zone_name TO 'cactiuser'@'127.0.0.1';"
+        mariadb -e "FLUSH PRIVILEGES;"
+        mariadb cacti < cacti/cacti.sql
+        mariadb -e "INSERT INTO settings (name, value) VALUES ('path_php_binary', '$(command -v php)')" cacti
+        sed -r "s/localhost/127.0.0.1/g" cacti/include/config.php.dist > cacti/include/config.php
+        (cd cacti && php cli/install_cacti.php --accept-eula --install --force)
+        (cd cacti && php cli/plugin_manage.php --plugin=smokeping --install --enable)
+
+        MOUNT="$PWD/cacti/rra/smokeping"
+        CONF="$RUNNER_TEMP/a11y.conf"
+        mkdir -p "$MOUNT/A11y" "$MOUNT/Orphan"
+        php cacti/plugins/smokeping/tests/bin/make-fixture-rrds.php "$MOUNT" A11y/edge:300:20:normal
+        cp "$MOUNT/A11y/edge.rrd" "$MOUNT/Orphan/stray.rrd"
+        cat > "$CONF" <<EOF
+        *** General ***
+        owner = o
+        contact = o@example.net
+        cgiurl = http://localhost/
+        imgcache = /c
+        imgurl = c
+        datadir = $MOUNT
+        piddir = /run
+        smokemail = /m
+        *** Database ***
+        step = 300
+        pings = 20
+        *** Presentation ***
+        template = /t
+        + overview
+        width = 600
+        height = 50
+        + detail
+        width = 600
+        height = 200
+        *** Probes ***
+        + FPing
+        binary = /usr/bin/fping
+        *** Alerts ***
+        to = ops@example.net
+        from = sp@example.net
+        + highloss
+        type = loss
+        pattern = >10%,>10%
+        comment = sustained loss
+        *** Targets ***
+        probe = FPing
+        menu = Top
+        title = Top
+        + A11y
+        menu = A11y
+        title = A11y
+        ++ edge
+        menu = A11y/edge
+        title = A11y/edge
+        host = edge.example
+        alerts = highloss
+        EOF
+
+        SMOKEPING_TEST_DATABASE=disposable php cacti/plugins/smokeping/tests/bin/lifecycle.php set_setting "smokeping_mount_path=$MOUNT" >/dev/null
+        SMOKEPING_TEST_DATABASE=disposable php cacti/plugins/smokeping/tests/bin/lifecycle.php set_setting "smokeping_config_file=$CONF" >/dev/null
+        SMOKEPING_TEST_DATABASE=disposable php cacti/plugins/smokeping/tests/bin/lifecycle.php set_setting "path_rrdtool=$(command -v rrdtool)" >/dev/null
+        php cacti/plugins/smokeping/poller_smokeping.php --poller=1 --inventory
+        PROV_OUT=$(php cacti/plugins/smokeping/cli/smokeping.php provision A11y/edge 2>&1)
+        echo "$PROV_OUT"
+        GRAPH_ID=$(echo "$PROV_OUT" | sed -n 's/^Data source [0-9]* graph \([0-9]*\)$/\1/p')
+        php cacti/plugins/smokeping/poller_smokeping.php --poller=1
+        SP_PW=$(php -r 'echo bin2hex(random_bytes(12));')
+        SP_PW="$SP_PW" php -r 'chdir("cacti"); include("./include/cli_check.php"); db_execute_prepared("UPDATE user_auth SET password = ?, must_change_password = \"\", password_change = \"\", enabled = \"on\", locked = \"\", failed_attempts = 0 WHERE id = 1", array(password_hash(getenv("SP_PW"), PASSWORD_DEFAULT)));'
+        echo "SP_GRAPH_ID=$GRAPH_ID" >> "$GITHUB_ENV"
+        echo "::add-mask::$SP_PW"
+        echo "SP_ADMIN_PASSWORD=$SP_PW" >> "$GITHUB_ENV"
+
+    - name: Run headless Chromium UI and accessibility checks
+      run: |
+        set -euo pipefail
+        php -S 127.0.0.1:8099 -t "$PWD" > "$RUNNER_TEMP/a11y-web.log" 2>&1 &
+        SERVER_PID=$!
+        trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+        n=0
+        until curl -s -o /dev/null "http://127.0.0.1:8099/cacti/index.php" || [ "$n" -ge 30 ]; do
+          sleep 1
+          n=$((n + 1))
+        done
+        PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/playwright" \
+          CACTI_URL="http://127.0.0.1:8099/cacti" \
+          node cacti/plugins/smokeping/tests/a11y/ui-a11y-check.mjs
+
   # The single check branch protection names: it fails unless every job above
   # succeeded. A skipped or cancelled job is a failure, so a job removed from
   # this list by mistake is the only way to lose coverage.
@@ -543,6 +692,7 @@ jobs:
       - docs-commands
       - e2e-image
       - e2e
+      - ui-a11y
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

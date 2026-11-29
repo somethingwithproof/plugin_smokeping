@@ -225,9 +225,10 @@ if [ "$PHASE" = main ]; then
 	# The page's Status column: no row says Error, and nothing names __cgi.
 	errors=$(php -r '$h = file_get_contents($argv[1]); echo preg_match_all("/<td[^>]*>\s*Error\s*<\/td>/i", $h);' "$W/health.html")
 	[ "$errors" = 0 ] && ! grep -q '__cgi\|__sortercache' "$W/health.txt" && result PASS health-no-error-for-cgi "no Error status on the health page, and __cgi is not mentioned" || result FAIL health-no-error-for-cgi "$errors Error rows"
-	# The plugin never walks the data directory, so a file no target owns is neither listed nor an error.
-	if grep -q 'LocalMachine' "$W/health.txt"; then result INFO health-orphan-rrd "the health page names Local/LocalMachine.rrd"; else result INFO health-orphan-rrd "Local/LocalMachine.rrd belongs to no target and the health page does not list it: the plugin reads only the files its inventory names and has no orphan report"; fi
-	(cd $P && grep -rnE 'scandir|glob\(|DirectoryIterator|opendir|readdir|FilesystemIterator' lib setup.php poller_smokeping.php cli scripts smokeping*.php 2>/dev/null) | grep -q . && result FAIL plugin-never-walks-datadir "the plugin code lists a directory" || result PASS plugin-never-walks-datadir "no directory listing anywhere in the plugin, so __cgi and files no target owns are never read"
+	# The read-only orphan RRD scanner reports unowned Local/LocalMachine.rrd as a warning while skipping __cgi and __sortercache.
+	if grep -q 'Local/LocalMachine.rrd' "$W/health.txt"; then result PASS health-orphan-rrd "the health page reports unowned Local/LocalMachine.rrd"; else result FAIL health-orphan-rrd "Local/LocalMachine.rrd was not reported by orphan_rrds"; fi
+	# Only OrphanRrdScanner walks the mount read-only; the reader, poller, and inventory never list directories.
+	(cd $P && grep -rnE 'scandir|glob\(|DirectoryIterator|opendir|readdir|FilesystemIterator' poller_smokeping.php lib/ReaderJob.php lib/SmokepingConfigReader.php lib/TargetRepository.php 2>/dev/null) | grep -q . && result FAIL reader-never-walks-datadir "reader/inventory code lists a directory" || result PASS reader-never-walks-datadir "only OrphanRrdScanner walks the mount read-only; reader and inventory never list directories"
 
 	# ---- A second import creates nothing.
 	counts() { cell "SELECT (SELECT COUNT(*) FROM host), (SELECT COUNT(*) FROM plugin_smokeping_mapping), (SELECT COUNT(*) FROM plugin_smokeping_object), (SELECT COUNT(*) FROM graph_local), (SELECT COUNT(*) FROM data_local), (SELECT COUNT(*) FROM graph_tree_items)"; }

@@ -137,9 +137,9 @@ has() { grep -q -- "$1"; }
 # token is turned away before the plugin's code runs.
 csrf() { get "$1" "$2" | sed -n "s/.*var csrfMagicToken='\([^']*\)'.*/\1/p" | head -1; }
 
-for u in admin restricted scoped revoked broad norealm nodisabled; do login $u; done
+for u in admin restricted operator scoped revoked broad norealm nodisabled; do login $u; done
 title() { get "$1" index.php | grep -o '<title>[^<]*</title>' | head -1; }
-for u in admin restricted scoped revoked broad norealm nodisabled; do
+for u in admin restricted operator scoped revoked broad norealm nodisabled; do
 	t=$(title $u)
 	# Users without console access land on a permission page after login; what matters is that the session exists.
 	case "$t" in *Login*) result FAIL "login-$u" "$t";; *) result PASS "login-$u" "$t";; esac
@@ -148,6 +148,7 @@ done
 VIEW=plugins/smokeping/smokeping.php
 INV=plugins/smokeping/smokeping_inventory.php
 HEALTH=plugins/smokeping/smokeping_health.php
+OP=plugins/smokeping/smokeping_operator.php
 
 # ---- unauthenticated ----
 anon=$WORK/anon.jar; : > $anon
@@ -475,6 +476,87 @@ check disabled-config-apply-refused "an apply post is refused for device coverag
 check disabled-import-page-refused "no import form" sh -c '! echo "$1" | grep -q "Preview reads the configuration" && echo "$1" | grep -q "do not cover every device"' x "$(get nodisabled $IMP)"
 check disabled-import-preview-refused "no import plan" sh -c '! echo "$1" | grep -q "Devices: \|imp.example" && echo "$1" | grep -q "do not cover every device"' x "$(imp_preview nodisabled $WORK/imp.conf)"
 [ -n "$dev_off" ] && $L remove_devices "$dev_off" >/dev/null 2>&1
+
+# ---- operator page, HTTP filtering/pagination, CSV export, and orphan RRD detection ----
+# Add a DNS target with a formula-trigger title on device A, a disabled present target
+# (whose RRD must not be flagged as orphaned), an unowned orphan RRD, and an internal __cgi file.
+php $P/tests/bin/make-fixture-rrds.php $FXDIR Perm/csv:300:20:normal Perm/disabled:300:20:normal
+mkdir -p "$FXDIR/Orphan" "$FXDIR/__cgi"
+cp "$FXDIR/Perm/a.rrd" "$FXDIR/Orphan/stray.rrd"
+cp "$FXDIR/Perm/a.rrd" "$FXDIR/__cgi/internal.rrd"
+$L add_target "Perm/csv:csv.example:20:300" >/dev/null
+$L map_target "Perm/csv|$dev_a" >/dev/null
+php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("UPDATE plugin_smokeping_target SET probe = ?, title = ? WHERE path = ?", array("DNS", "=SUM(1,1)", "Perm/csv"));'
+$L add_target "Perm/disabled:disabled.example:20:300" >/dev/null
+$L update_target 'Perm/disabled|admin_state|disabled' >/dev/null
+# Run the reader once so Perm/a, Perm/b, and Perm/csv have fresh observations in MariaDB.
+php $P/poller_smokeping.php --poller=1 >/dev/null 2>&1
+
+# Operator realm inherits View over HTTP, denies Admin pages, and scopes observations to device A.
+op_view=$(get operator $VIEW)
+check operator-inherits-view "operator sees Perm/a on smokeping.php without Perm/b or Perm/u" sh -c 'echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b" && ! echo "$1" | grep -q "Perm/u"' x "$op_view"
+check operator-inventory-denied "operator cannot access admin inventory" sh -c '! echo "$1" | grep -q "Add to Cacti"' x "$(get operator $INV)"
+check operator-health-denied "operator cannot access admin health" sh -c '! echo "$1" | grep -q "SmokePing Health for"' x "$(get operator $HEALTH)"
+check scoped-operator-denied "View-only user cannot access smokeping_operator.php" sh -c '! echo "$1" | grep -q "SmokePing Operations"' x "$(get scoped $OP)"
+check norealm-operator-denied "user without SmokePing realm cannot access smokeping_operator.php" sh -c '! echo "$1" | grep -q "SmokePing Operations"' x "$(get norealm $OP)"
+
+op_page=$(get operator $OP)
+check operator-page-scoped "operator sees Perm/a observation and never Perm/b" sh -c 'echo "$1" | grep -q "SmokePing Operations" && echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b"' x "$op_page"
+
+op_form_meta=$(php -r '
+	$html = $argv[1];
+	if (preg_match("#<tr[^>]*>.*?Perm/a.*?name=\"id\" value=\"([^\"]+)\".*?name=\"fingerprint\" value=\"([0-9a-f]{64})\"#s", $html, $m)) {
+		echo $m[1] . "|" . $m[2];
+	}
+' "$op_page")
+op_id=${op_form_meta%%|*}
+op_fp=${op_form_meta#*|}
+b_row_id="$(q "SELECT id FROM plugin_smokeping_target WHERE path = 'Perm/b'" | jcell)~"
+
+if [ -n "$op_id" ] && [ -n "$op_fp" ]; then
+	check operator-ack-get-405 "GET action=acknowledge returns 405" test "$(code operator "$OP?action=acknowledge&id=$op_id&fingerprint=$op_fp")" = "405"
+	op_tok=$(csrf operator $OP)
+	check operator-ack-bad-fp-409 "POST with stale fingerprint returns 409" test "$(curl -s -o /dev/null -w '%{http_code}' -b "$WORK/operator.jar" -c "$WORK/operator.jar" --data-urlencode "__csrf_magic=$op_tok" --data "action=acknowledge&id=$op_id&fingerprint=0000000000000000000000000000000000000000000000000000000000000000" "$BASE/$OP")" = "409"
+	op_tok=$(csrf operator $OP)
+	check operator-ack-other-device-403 "POST for unpermitted device B target returns 403" test "$(curl -s -o /dev/null -w '%{http_code}' -b "$WORK/operator.jar" -c "$WORK/operator.jar" --data-urlencode "__csrf_magic=$op_tok" --data "action=acknowledge&id=$b_row_id&fingerprint=$op_fp" "$BASE/$OP")" = "403"
+	op_tok=$(csrf operator $OP)
+	ack_code=$(curl -s -o /dev/null -w '%{http_code}' -b "$WORK/operator.jar" -c "$WORK/operator.jar" --data-urlencode "__csrf_magic=$op_tok" --data "action=acknowledge&id=$op_id&fingerprint=$op_fp" "$BASE/$OP")
+	op_after=$(get operator $OP)
+	check operator-ack-succeeds "POST with valid CSRF and fingerprint redirects ($ack_code) and marks row acknowledged" sh -c '[ "$1" = "302" ] && echo "$2" | grep -q "Acknowledged; health unchanged."' x "$ack_code" "$op_after"
+else
+	result FAIL operator-ack-form-present "could not extract Perm/a acknowledge form id/fingerprint"
+fi
+
+# Inventory & View HTTP filtering, custom rows=500 selector, extreme page overflow guard, and probe retention.
+inv_filt=$(get admin "$INV?filter=Perm/a&presence=present&mapping=mapped&rows=500")
+check http-inventory-filter-and-rows500 "inventory filters to Perm/a and preserves rows=500 option" sh -c 'echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b" && echo "$1" | grep -q "value=\"500\" selected"' x "$inv_filt"
+check http-inventory-overflow-page-200 "extreme page number does not overflow or 500" test "$(code admin "$INV?page=9223372036854775807&rows=50")" = "200"
+inv_restr=$(get restricted "$INV?filter=Perm/b")
+check http-inventory-restricted-count-hides-b "restricted admin search for Perm/b reports 0 targets" sh -c 'echo "$1" | grep -q "0 targets" && ! echo "$1" | grep -q "Perm/b"' x "$inv_restr"
+view_filt=$(get admin "$VIEW?probe=FPing&filter=no_such_target_xyz&rows=500")
+check http-view-keeps-probes-and-rows500 "view keeps DNS and selected FPing probes plus rows=500 even when 0 rows match" sh -c 'echo "$1" | grep -q "<option value=\"DNS\">DNS</option>" && echo "$1" | grep -q "<option value=\"FPing\" selected>FPing</option>" && echo "$1" | grep -q "value=\"500\" selected"' x "$view_filt"
+view_state=$(get scoped "$VIEW?state=current")
+check http-view-state-filter "scoped view state=current lists fresh Perm/a and hides Perm/b" sh -c 'echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b"' x "$view_state"
+
+# CSV export over HTTP: headers, CRLF, formula neutralization, and strict device permission scoping.
+curl -s -D "$WORK/csv.hdr" -b "$WORK/scoped.jar" -c "$WORK/scoped.jar" "$BASE/$VIEW?action=export_csv" > "$WORK/csv.body"
+check http-csv-headers "Content-Type, attachment filename, nosniff, and no-store headers present" sh -c 'grep -qi "^Content-Type: text/csv; charset=UTF-8" "$1" && grep -qi "^Content-Disposition: attachment; filename=\"smokeping-targets.csv\"" "$1" && grep -qi "^X-Content-Type-Options: nosniff" "$1" && grep -qi "^Cache-Control: no-store" "$1"' x "$WORK/csv.hdr"
+check http-csv-scoped-and-neutralized "scoped CSV includes Perm/a and neutralized =SUM(1,1) with CRLF, never Perm/b or Perm/u" php -r '
+	$b = (string) file_get_contents($argv[1]);
+	$ok = str_contains($b, "path,name,host,probe,device,location,median_ms,loss_pct,age_seconds,freshness,condition\r\n")
+		&& str_contains($b, "Perm/a,")
+		&& str_contains($b, "\"\x27=SUM(1,1)\"")
+		&& !str_contains($b, "Perm/b")
+		&& !str_contains($b, "Perm/u");
+	exit($ok ? 0 : 1);
+' "$WORK/csv.body"
+check http-csv-denied-norealm "norealm user receives no CSV data" sh -c '! echo "$1" | grep -q "path,name,host,"' x "$(get norealm "$VIEW?action=export_csv")"
+check http-csv-denied-anonymous "anonymous request receives no CSV data" sh -c '! curl -s -b "$1" "$2" | grep -q "path,name,host,"' x "$anon" "$BASE/$VIEW?action=export_csv"
+
+# Orphan RRD detection over HTTP on smokeping_health.php: reports Orphan/stray.rrd, skips Perm/disabled.rrd and __cgi.
+health_orphan=$(get admin $HEALTH)
+check http-health-orphan-rrds "health page reports Orphan/stray.rrd, excludes disabled present target and __cgi" sh -c 'echo "$1" | grep -q "orphan_rrds" && echo "$1" | grep -q "Orphan/stray.rrd" && ! echo "$1" | grep -q "Perm/disabled.rrd" && ! echo "$1" | grep -q "__cgi"' x "$health_orphan"
+rm -rf "$FXDIR/Orphan" "$FXDIR/__cgi" "$FXDIR/Perm/disabled.rrd" "$FXDIR/Perm/csv.rrd"
 
 # Leave no devices behind.
 left=$(q "SELECT id FROM host WHERE description LIKE 'bulk%' OR id IN (SELECT host_id FROM plugin_smokeping_object)" 2>/dev/null | ids_of)

@@ -42,6 +42,108 @@ final class TholdGenerator {
 	}
 
 	/**
+	 * Load SmokePing alert definitions from a configuration file, capturing any
+	 * parser or readability error as an operator-facing message without throwing.
+	 *
+	 * @param string $configFile Path to SmokePing's configuration file.
+	 * @return array{
+	 *     alerts: array<string, array{name: string, type: string, pattern: string, comment: string, edgetrigger: bool}>,
+	 *     error: string
+	 * }
+	 */
+	public static function loadAlerts(string $configFile): array {
+		try {
+			$root   = (new SmokepingConfigParser())->parseFile($configFile);
+			$alerts = TholdTranslator::parseAlerts($root);
+
+			return ['alerts' => $alerts, 'error' => ''];
+		} catch (SmokepingConfigError $e) {
+			return [
+				'alerts' => [],
+				'error'  => sprintf('Cannot read SmokePing alerts from %s: %s', $configFile, $e->getMessage()),
+			];
+		}
+	}
+
+	/**
+	 * Preview translating a target's SmokePing alerts from a configuration file,
+	 * attaching any configuration-read error to the returned plan.
+	 *
+	 * @param Target $target Target to preview.
+	 * @param string $configFile Path to SmokePing's configuration file.
+	 * @return array{
+	 *     target: string,
+	 *     pings: int,
+	 *     step: int,
+	 *     poller_interval: int,
+	 *     summary_sources: list<array{local_data_id: int, host_id: int, location: string}>,
+	 *     translations: list<array{
+	 *         supported: bool,
+	 *         alert_name: string,
+	 *         smokeping_type: string,
+	 *         smokeping_pattern: string,
+	 *         reason: string,
+	 *         data_source_name?: string,
+	 *         thold_hi?: float,
+	 *         thold_fail_trigger?: int,
+	 *         breach_rounds?: int,
+	 *         thold_type?: int,
+	 *         comparator?: string
+	 *     }>,
+	 *     error: string
+	 * }
+	 */
+	public function previewFromFile(Target $target, string $configFile): array {
+		$loaded        = self::loadAlerts($configFile);
+		$plan          = $this->preview($target, $loaded['alerts']);
+		$plan['error'] = $loaded['error'];
+
+		return $plan;
+	}
+
+	/**
+	 * Apply supported SmokePing alerts loaded from a configuration file.
+	 *
+	 * @param Target $target Target to convert.
+	 * @param string $configFile Path to SmokePing's configuration file.
+	 * @return array{
+	 *     created: list<array{thold_id: int, alert: string, name: string, local_data_id: int}>,
+	 *     skipped: list<string>,
+	 *     error: string
+	 * }
+	 */
+	public function applyFromFile(Target $target, string $configFile): array {
+		$loaded          = self::loadAlerts($configFile);
+		$result          = $this->apply($target, $loaded['alerts']);
+		$result['error'] = $loaded['error'];
+
+		return $result;
+	}
+
+	/**
+	 * Format human-readable status lines summarizing an apply() outcome.
+	 *
+	 * @param array{
+	 *     created: list<array{thold_id: int, alert: string, name: string, local_data_id: int}>,
+	 *     skipped: list<string>
+	 * } $result Apply outcome.
+	 * @return list<string>
+	 */
+	public static function outcomeMessages(array $result): array {
+		$messages = [];
+
+		foreach ($result['created'] as $item) {
+			$messages[] = sprintf('Created Thold #%d (%s)', $item['thold_id'], $item['name']);
+		}
+
+		foreach ($result['skipped'] as $skip) {
+			$messages[] = 'Skipped: ' . $skip;
+		}
+
+		return $messages;
+	}
+
+	/**
 	 * Preview translating the target's SmokePing alert(s) to Thold thresholds.
 	 *
 	 * @param array<string, array{name: string, type: string, pattern: string, comment: string, edgetrigger: bool}> $alertDefinitions

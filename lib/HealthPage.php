@@ -160,12 +160,16 @@ final class HealthPage {
 	 *         breach_rounds?: int,
 	 *         thold_type?: int,
 	 *         comparator?: string
-	 *     }>
+	 *     }>,
+	 *     error?: string
 	 * } $plan
+	 * @param string $configError Optional config-read error message to render inline.
 	 */
 	public function renderTholdPreview(array $plan, string $configError = ''): void {
-		if ($configError !== '') {
-			print '<p class="textError">' . html_escape($configError) . '</p>';
+		$error = $configError !== '' ? $configError : ($plan['error'] ?? '');
+
+		if ($error !== '') {
+			print '<p class="textError">' . html_escape($error) . '</p>';
 		}
 
 		$rows       = [];

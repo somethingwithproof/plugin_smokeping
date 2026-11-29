@@ -541,6 +541,43 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 		], 'Cannot read SmokePing alerts from /missing.conf: <bad>');
 		$previewErr = (string) ob_get_clean();
 		expect($previewErr)->toContain('<p class="textError">Cannot read SmokePing alerts from /missing.conf: &lt;bad&gt;</p>');
+
+		// TholdGenerator::loadAlerts returns parsed alerts on valid config and formatted error on missing config.
+		$missingLoaded = TholdGenerator::loadAlerts('/nonexistent/missing.conf');
+		expect($missingLoaded['alerts'])->toBe([])
+			->and($missingLoaded['error'])->toContain('Cannot read SmokePing alerts from /nonexistent/missing.conf:');
+
+		$tmpConf = tempnam(sys_get_temp_dir(), 'sp-alerts-');
+		file_put_contents($tmpConf, "*** General ***\nowner = o\ncontact = o@example.net\ncgiurl = http://localhost/\nimgcache = /c\nimgurl = c\ndatadir = /d\npiddir = /r\nsmokemail = /m\n*** Database ***\nstep = 300\npings = 20\n*** Presentation ***\ntemplate = /t\n+ overview\nwidth = 600\nheight = 50\n+ detail\nwidth = 600\nheight = 200\n*** Probes ***\n+ FPing\nbinary = /usr/bin/fping\n*** Alerts ***\nto = o@example.net\nfrom = s@example.net\n+ highloss\ntype = loss\npattern = >10%,>10%\ncomment = high loss\n*** Targets ***\nprobe = FPing\nmenu = Top\ntitle = Top\n");
+		try {
+			$okLoaded = TholdGenerator::loadAlerts($tmpConf);
+			expect($okLoaded['error'])->toBe('')
+				->and($okLoaded['alerts'])->toHaveKey('highloss');
+
+			$gen    = new TholdGenerator(new TargetRepository(false), new ObjectRepository(false), $cacti, 300);
+			$target = Target::fromRow([
+				'id' => 1, 'poller_id' => 1, 'path' => 'Europe/paris', 'host' => 'paris.example',
+				'probe' => 'FPing', 'step' => 300, 'pings' => 20, 'alerts' => 'highloss',
+			]);
+			$filePlan = $gen->previewFromFile($target, '/nonexistent/missing.conf');
+			expect($filePlan['error'])->toContain('Cannot read SmokePing alerts from /nonexistent/missing.conf:');
+
+			ob_start();
+			$page->renderTholdPreview($filePlan);
+			expect((string) ob_get_clean())->toContain('Cannot read SmokePing alerts from /nonexistent/missing.conf:');
+
+			$fileApply = $gen->applyFromFile($target, '/nonexistent/missing.conf');
+			expect($fileApply['error'])->toContain('Cannot read SmokePing alerts from /nonexistent/missing.conf:')
+				->and($fileApply['created'])->toBe([]);
+
+			$msgs = TholdGenerator::outcomeMessages([
+				'created' => [['thold_id' => 7, 'alert' => 'highloss', 'name' => 'SmokePing Europe/paris (master) [highloss]', 'local_data_id' => 44]],
+				'skipped' => ['someloss: unsupported'],
+			]);
+			expect($msgs)->toBe(['Created Thold #7 (SmokePing Europe/paris (master) [highloss])', 'Skipped: someloss: unsupported']);
+		} finally {
+			@unlink($tmpConf);
+		}
 	});
 });
 

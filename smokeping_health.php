@@ -70,18 +70,15 @@ if ($smokeping_action === 'thold_preview' || $smokeping_action === 'thold_create
 		exit;
 	}
 
-	$smokeping_alerts = array();
+	$smokeping_alerts       = array();
+	$smokeping_config_error = '';
 
 	try {
 		$smokeping_root   = (new \Somethingwithproof\Smokeping\SmokepingConfigParser())->parseFile($smokeping_settings->configFile);
 		$smokeping_alerts = \Somethingwithproof\Smokeping\TholdTranslator::parseAlerts($smokeping_root);
 	} catch (\Somethingwithproof\Smokeping\SmokepingConfigError $e) {
-		$smokeping_alerts = array();
-		raise_message(
-			'smokeping_thold_config',
-			html_escape(sprintf('Cannot read SmokePing alerts from %s: %s', $smokeping_settings->configFile, $e->getMessage())),
-			MESSAGE_LEVEL_ERROR
-		);
+		$smokeping_alerts       = array();
+		$smokeping_config_error = sprintf('Cannot read SmokePing alerts from %s: %s', $smokeping_settings->configFile, $e->getMessage());
 	}
 
 	$smokeping_poller_interval = (int) read_config_option('poller_interval');
@@ -96,6 +93,10 @@ if ($smokeping_action === 'thold_preview' || $smokeping_action === 'thold_create
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			header('Location: smokeping_health.php');
 			exit;
+		}
+
+		if ($smokeping_config_error !== '') {
+			raise_message('smokeping_thold_config', html_escape($smokeping_config_error), MESSAGE_LEVEL_ERROR);
 		}
 
 		$smokeping_result = $smokeping_generator->apply($smokeping_target, $smokeping_alerts);
@@ -118,7 +119,7 @@ if ($smokeping_action === 'thold_preview' || $smokeping_action === 'thold_create
 	}
 
 	top_header();
-	$smokeping_page->renderTholdPreview($smokeping_generator->preview($smokeping_target, $smokeping_alerts));
+	$smokeping_page->renderTholdPreview($smokeping_generator->preview($smokeping_target, $smokeping_alerts), $smokeping_config_error);
 	bottom_footer();
 	exit;
 }

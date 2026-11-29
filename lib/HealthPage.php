@@ -163,7 +163,11 @@ final class HealthPage {
 	 *     }>
 	 * } $plan
 	 */
-	public function renderTholdPreview(array $plan): void {
+	public function renderTholdPreview(array $plan, string $configError = ''): void {
+		if ($configError !== '') {
+			print '<p class="textError">' . html_escape($configError) . '</p>';
+		}
+
 		$rows       = [];
 		$anySupport = false;
 

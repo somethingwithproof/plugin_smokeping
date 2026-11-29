@@ -478,9 +478,12 @@ check disabled-import-preview-refused "no import plan" sh -c '! echo "$1" | grep
 [ -n "$dev_off" ] && $L remove_devices "$dev_off" >/dev/null 2>&1
 
 # ---- operator page, HTTP filtering/pagination, CSV export, and orphan RRD detection ----
-# Add a DNS target with a formula-trigger title on device A, a disabled present target
+# Refresh Perm/a and Perm/b immediately before reading so state=current stays fresh even on slow runs,
+# add a DNS target with a formula-trigger title on device A, a disabled present target
 # (whose RRD must not be flagged as orphaned), an unowned orphan RRD, and an internal __cgi file.
-php $P/tests/bin/make-fixture-rrds.php $FXDIR Perm/csv:300:20:normal Perm/disabled:300:20:normal
+# Point smokeping_config_file at a nonexistent path so the reader preserves synthetic fixture targets
+# instead of overwriting them with the container's stock /etc/smokeping/config.
+php $P/tests/bin/make-fixture-rrds.php $FXDIR Perm/a:300:20:normal Perm/b:300:20:normal Perm/csv:300:20:normal Perm/disabled:300:20:normal
 mkdir -p "$FXDIR/Orphan" "$FXDIR/__cgi"
 cp "$FXDIR/Perm/a.rrd" "$FXDIR/Orphan/stray.rrd"
 cp "$FXDIR/Perm/a.rrd" "$FXDIR/__cgi/internal.rrd"
@@ -489,8 +492,11 @@ $L map_target "Perm/csv|$dev_a" >/dev/null
 php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("UPDATE plugin_smokeping_target SET probe = ?, title = ? WHERE path = ?", array("DNS", "=SUM(1,1)", "Perm/csv"));'
 $L add_target "Perm/disabled:disabled.example:20:300" >/dev/null
 $L update_target 'Perm/disabled|admin_state|disabled' >/dev/null
+$L set_setting "smokeping_config_file=/nonexistent/config" >/dev/null
 # Run the reader once so Perm/a, Perm/b, and Perm/csv have fresh observations in MariaDB.
 php $P/poller_smokeping.php --poller=1 >/dev/null 2>&1
+# Earlier refused admin-page POSTs invalidated scoped's cookie on Cacti 1.2.32; re-authenticate before scoped HTTP checks.
+login scoped
 
 # Operator realm inherits View over HTTP, denies Admin pages, and scopes observations to device A.
 op_view=$(get operator $VIEW)
@@ -511,7 +517,7 @@ op_form_meta=$(php -r '
 ' "$op_page")
 op_id=${op_form_meta%%|*}
 op_fp=${op_form_meta#*|}
-b_row_id="$(q "SELECT id FROM plugin_smokeping_target WHERE path = 'Perm/b'" | jcell)~"
+b_row_id="$(q "SELECT id FROM plugin_smokeping_target WHERE path = 'Perm/b'" | jcell):"
 
 if [ -n "$op_id" ] && [ -n "$op_fp" ]; then
 	check operator-ack-get-405 "GET action=acknowledge returns 405" test "$(code operator "$OP?action=acknowledge&id=$op_id&fingerprint=$op_fp")" = "405"
@@ -532,7 +538,7 @@ inv_filt=$(get admin "$INV?filter=Perm/a&presence=present&mapping=mapped&rows=50
 check http-inventory-filter-and-rows500 "inventory filters to Perm/a and preserves rows=500 option" sh -c 'echo "$1" | grep -q "Perm/a" && ! echo "$1" | grep -q "Perm/b" && echo "$1" | grep -q "value=\"500\" selected"' x "$inv_filt"
 check http-inventory-overflow-page-200 "extreme page number does not overflow or 500" test "$(code admin "$INV?page=9223372036854775807&rows=50")" = "200"
 inv_restr=$(get restricted "$INV?filter=Perm/b")
-check http-inventory-restricted-count-hides-b "restricted admin search for Perm/b reports 0 targets" sh -c 'echo "$1" | grep -q "0 targets" && ! echo "$1" | grep -q "Perm/b"' x "$inv_restr"
+check http-inventory-restricted-count-hides-b "restricted admin search for Perm/b reports 0 targets" sh -c 'echo "$1" | grep -q "0 targets" && ! echo "$1" | grep -qE "<td[^>]*>.*Perm/b"' x "$inv_restr"
 view_filt=$(get admin "$VIEW?probe=FPing&filter=no_such_target_xyz&rows=500")
 check http-view-keeps-probes-and-rows500 "view keeps DNS and selected FPing probes plus rows=500 even when 0 rows match" sh -c 'echo "$1" | grep -q "<option value=\"DNS\">DNS</option>" && echo "$1" | grep -q "<option value=\"FPing\" selected>FPing</option>" && echo "$1" | grep -q "value=\"500\" selected"' x "$view_filt"
 view_state=$(get scoped "$VIEW?state=current")

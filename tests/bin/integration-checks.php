@@ -167,6 +167,7 @@ switch ($argument) {
 			db_execute_prepared("INSERT INTO plugin_smokeping_target (poller_id, path, host, probe, step, pings, admin_state, present, first_seen, last_seen) VALUES (1, 'Eco/live', 'eco-a.example', 'FPing', 300, 20, 'enabled', 1, ?, ?)", [$now - 600, $now - 30]);
 			$liveId = (int) db_fetch_cell("SELECT id FROM plugin_smokeping_target WHERE poller_id = 1 AND path = 'Eco/live'");
 
+			db_execute_prepared("REPLACE INTO poller (id, name, hostname) VALUES (3, 'Remote Poller 3', 'remote3.example')");
 			db_execute_prepared("INSERT INTO plugin_smokeping_target (poller_id, path, host, probe, step, pings, admin_state, present, first_seen, last_seen) VALUES (1, 'Eco/disabled', 'eco-dis.example', 'FPing', 300, 20, 'disabled', 1, ?, ?)", [$now - 600, $now - 30]);
 			db_execute_prepared("INSERT INTO plugin_smokeping_target (poller_id, path, host, probe, step, pings, admin_state, present, first_seen, last_seen) VALUES (3, 'Eco/remote_stale', 'eco-rem.example', 'FPing', 300, 20, 'enabled', 1, ?, ?)", [$now - 9000, $now - 9000]);
 			$remoteId = (int) db_fetch_cell("SELECT id FROM plugin_smokeping_target WHERE poller_id = 3 AND path = 'Eco/remote_stale'");
@@ -271,6 +272,7 @@ switch ($argument) {
 			}
 
 			$removeDevices([$devA]);
+			db_execute('DELETE FROM poller WHERE id = 3');
 			@unlink($conf);
 			$removeTree($mount);
 		}

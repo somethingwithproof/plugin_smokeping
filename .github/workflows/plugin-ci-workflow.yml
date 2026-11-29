@@ -531,7 +531,7 @@ jobs:
   # (view, inventory, health/Thold preview, operator triage, and graph link).
   ui-a11y:
     name: Browser UI and accessibility
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     services:
@@ -579,7 +579,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y rrdtool gettext mariadb-client
         mkdir -p "$RUNNER_TEMP/pw"
-        npm --prefix "$RUNNER_TEMP/pw" install --no-save playwright@1.52.0
+        npm --prefix "$RUNNER_TEMP/pw" install --no-save @playwright/test@1.52.0
         "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
 
     - name: Initialize Cacti and SmokePing fixtures
@@ -672,7 +672,7 @@ jobs:
           sleep 1
           n=$((n + 1))
         done
-        PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/playwright" \
+        PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/@playwright/test" \
           CACTI_URL="http://127.0.0.1:8099/cacti" \
           node cacti/plugins/smokeping/tests/a11y/ui-a11y-check.mjs
 

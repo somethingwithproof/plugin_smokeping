@@ -10,7 +10,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_PATH || '@playwright/test');
 
 const base = (process.env.CACTI_URL || '').replace(/\/+$/, '');
 const password = (process.env.SP_ADMIN_PASSWORD || '').trim();
@@ -31,23 +31,20 @@ function report(ok, name, detail = '') {
 }
 
 async function checkLabeledControls(page, ids, label) {
-	const missing = await page.evaluate((controlIds) => {
-		const problems = [];
-		for (const id of controlIds) {
-			const el = document.getElementById(id);
-			if (!el) {
-				problems.push(`missing #${id}`);
-				continue;
-			}
-			const hasForLabel = Boolean(document.querySelector(`label[for="${CSS.escape(id)}"]`));
-			const hasAria = Boolean(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'));
-			if (!hasForLabel && !hasAria) {
-				problems.push(`unlabeled #${id}`);
-			}
+	const problems = [];
+	for (const id of ids) {
+		const loc = page.locator(`#${id}`);
+		if ((await loc.count()) === 0) {
+			problems.push(`missing #${id}`);
+			continue;
 		}
-		return problems;
-	}, ids);
-	report(missing.length === 0, label, missing.length === 0 ? `${ids.length} labeled controls` : missing.join(', '));
+		try {
+			await expect(loc).toHaveAccessibleName(/\S/, { timeout: 2000 });
+		} catch {
+			problems.push(`unnamed #${id}`);
+		}
+	}
+	report(problems.length === 0, label, problems.length === 0 ? `${ids.length} labeled controls` : problems.join(', '));
 }
 
 async function reachByTab(page, loc) {
@@ -125,9 +122,11 @@ try {
 	const hasConvert = (await convertLink.count()) > 0;
 	report(hasConvert, 'ui-health-convert-thold-link', hasConvert ? 'Convert to Thold link present' : 'missing');
 	if (hasConvert) {
-		await Promise.all([page.waitForLoadState('networkidle'), convertLink.click()]);
+		await convertLink.click();
+		const createButton = page.locator('input[type="submit"][value*="Create Thold"]');
+		await createButton.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 		const previewText = await page.locator('body').innerText();
-		const hasSubmit = (await page.locator('input[type="submit"][value*="Create Thold"]').count()) > 0;
+		const hasSubmit = (await createButton.count()) > 0;
 		report(
 			previewText.includes('highloss') && hasSubmit,
 			'ui-thold-preview-renders',
@@ -143,7 +142,8 @@ try {
 	const hasAck = (await ackBtn.count()) > 0;
 	report(hasAck, 'ui-operator-ack-button', hasAck ? 'Acknowledge button visible' : 'missing');
 	if (hasAck) {
-		await Promise.all([page.waitForLoadState('networkidle'), ackBtn.click()]);
+		await ackBtn.click();
+		await page.getByText('Acknowledged; health unchanged.').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 		const afterOpText = await page.locator('body').innerText();
 		report(
 			afterOpText.includes('Acknowledged; health unchanged.'),

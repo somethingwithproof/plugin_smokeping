@@ -530,6 +530,17 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 		expect($previewSkip)->toContain('Unsupported: Wildcard decay is unsupported')
 			->and($previewSkip)->toContain('Back')
 			->and($previewSkip)->not->toContain('Create Thold Threshold(s)');
+
+		// Preview with unreadable config renders escaped inline error banner.
+		ob_start();
+		$page->renderTholdPreview([
+			'target'          => 'Europe/paris',
+			'pings'           => 20,
+			'summary_sources' => [],
+			'translations'    => [],
+		], 'Cannot read SmokePing alerts from /missing.conf: <bad>');
+		$previewErr = (string) ob_get_clean();
+		expect($previewErr)->toContain('<p class="textError">Cannot read SmokePing alerts from /missing.conf: &lt;bad&gt;</p>');
 	});
 });
 

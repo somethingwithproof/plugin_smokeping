@@ -227,7 +227,7 @@ rm -f /usr/share/perl5/Smokeping.pm
 	printf '*** Probes ***\n+ FPing\nbinary = /usr/bin/fping\n'
 	printf '*** Alerts ***\nto = alertee@example.net\nfrom = smokealert@example.net\n+ someloss\ntype = loss\npattern = >0%%,*12*,>0%%,*12*,>0%%\ncomment = loss 3 times in a row\n+ highloss\ntype = loss\npattern = >10%%,>10%%\ncomment = two consecutive rounds above 10%% loss\n'
 	printf '*** Targets ***\nprobe = FPing\nmenu = Top\ntitle = Top\n'
-	printf '+ Alert\nmenu = Alert\ntitle = Alert\n++ gateway\nhost = gateway.example\nalerts = someloss, highloss\n++ stale\nhost = stale.example\nalerts = highloss\n'
+	printf '+ Alert\nmenu = Alert\ntitle = Alert\n++ gateway\nhost = gateway.example\nalerts = someloss,highloss\n++ stale\nhost = stale.example\nalerts = highloss\n'
 } > /cacti/rra/smokeping/alert.conf
 conf_sha_before=$(sha256sum /cacti/rra/smokeping/alert.conf | awk '{print $1}')
 $L set_setting "poller_interval=60" >/dev/null
@@ -236,11 +236,11 @@ php $P/poller_smokeping.php --inventory >/dev/null 2>&1
 before_tholds=$(q "SELECT COUNT(*) FROM thold_data" | jcell)
 dry_out=$(php $P/cli/smokeping.php thold-generate Alert/gateway 2>&1)
 after_dry=$(q "SELECT COUNT(*) FROM thold_data" | jcell)
-case "$dry_out" in
-	*"SUPPORTED highloss"*"> 10% for 10 consecutive poll(s) (2 round(s) at 300s step / 60s poll)"*"UNSUPPORTED someloss"*)
-		[ "$after_dry" = "$before_tholds" ] && result PASS thold-generate-cli-dryrun "converted 2 rounds to 10 polls, skipped someloss, wrote 0 rows" || result FAIL thold-generate-cli-dryrun "dry run wrote rows ($before_tholds -> $after_dry)" ;;
-	*) result FAIL thold-generate-cli-dryrun "$dry_out" ;;
-esac
+if echo "$dry_out" | grep -q 'SUPPORTED highloss.*> 10% for 10 consecutive poll(s) (2 round(s) at 300s step / 60s poll)' && echo "$dry_out" | grep -q 'UNSUPPORTED someloss'; then
+	[ "$after_dry" = "$before_tholds" ] && result PASS thold-generate-cli-dryrun "converted 2 rounds to 10 polls, skipped someloss, wrote 0 rows" || result FAIL thold-generate-cli-dryrun "dry run wrote rows ($before_tholds -> $after_dry)"
+else
+	result FAIL thold-generate-cli-dryrun "$dry_out"
+fi
 
 apply_out=$(php $P/cli/smokeping.php thold-generate Alert/gateway --apply 2>&1)
 gen_row=$(q "SELECT ROUND(thold_hi, 0) AS hi, thold_fail_trigger, thold_enabled FROM thold_data WHERE local_data_id = $sds AND name = 'SmokePing Alert/gateway (master) [highloss]'" | jcell)

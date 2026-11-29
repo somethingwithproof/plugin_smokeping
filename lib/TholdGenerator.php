@@ -107,7 +107,7 @@ final class TholdGenerator {
 	 * @param Target $target Target to convert.
 	 * @param string $configFile Path to SmokePing's configuration file.
 	 * @return array{
-	 *     created: list<array{thold_id: int, alert: string, name: string, local_data_id: int}>,
+	 *     created: list<array{thold_id: int, local_data_id: int, alert_name: string, name: string}>,
 	 *     skipped: list<string>,
 	 *     error: string
 	 * }
@@ -124,7 +124,7 @@ final class TholdGenerator {
 	 * Format human-readable status lines summarizing an apply() outcome.
 	 *
 	 * @param array{
-	 *     created: list<array{thold_id: int, alert: string, name: string, local_data_id: int}>,
+	 *     created: list<array{thold_id: int, local_data_id: int, alert_name: string, name: string}>,
 	 *     skipped: list<string>
 	 * } $result Apply outcome.
 	 * @return list<string>

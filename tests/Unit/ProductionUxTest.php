@@ -571,7 +571,7 @@ describe('OrphanRrdScanner and HealthCheck::orphanRrds', function () {
 				->and($fileApply['created'])->toBe([]);
 
 			$msgs = TholdGenerator::outcomeMessages([
-				'created' => [['thold_id' => 7, 'alert' => 'highloss', 'name' => 'SmokePing Europe/paris (master) [highloss]', 'local_data_id' => 44]],
+				'created' => [['thold_id' => 7, 'local_data_id' => 44, 'alert_name' => 'highloss', 'name' => 'SmokePing Europe/paris (master) [highloss]']],
 				'skipped' => ['someloss: unsupported'],
 			]);
 			expect($msgs)->toBe(['Created Thold #7 (SmokePing Europe/paris (master) [highloss])', 'Skipped: someloss: unsupported']);

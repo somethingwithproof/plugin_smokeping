@@ -28,7 +28,7 @@
 # own privilege-sensitive checks. A single stage, because nothing is compiled
 # here that a later stage could drop. The base is pinned by digest and kept
 # current by Dependabot.
-FROM php:8.5-cli@sha256:50956f094e90a716d43bea28087d447555ad80510e386ab8c9c10d8c70d781a9
+FROM php:8.6-cli@sha256:9bc69093cdff73d2dcf12bc34f4c308b8496a27dc3e6a4d0c332877289c6bf13
 
 RUN apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

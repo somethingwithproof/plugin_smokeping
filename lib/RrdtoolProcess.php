@@ -97,10 +97,16 @@ final class RrdtoolProcess implements RrdReader {
 			return;
 		}
 
-		fwrite($this->pipes[0], "quit\n");
+		$status = proc_get_status($this->process);
+
+		if ($status['running'] && isset($this->pipes[0]) && is_resource($this->pipes[0])) {
+			@fwrite($this->pipes[0], "quit\n");
+		}
 
 		foreach ($this->pipes as $pipe) {
-			fclose($pipe);
+			if (is_resource($pipe)) {
+				fclose($pipe);
+			}
 		}
 
 		proc_close($this->process);

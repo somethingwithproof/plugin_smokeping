@@ -194,9 +194,10 @@ function plugin_smokeping_upgrade(bool $retryTemplates = false): bool {
 	$schema    = new \Somethingwithproof\Smokeping\Schema(false);
 	$templates = new \Somethingwithproof\Smokeping\TemplateInstaller(__DIR__ . '/templates/smokeping-templates.xml', $config['library_path'], new \Somethingwithproof\Smokeping\CactiObjectRepository(false));
 
-	$retry = $retryTemplates || $templates->mayRetry($info['version']);
+	$pluginVersion = $info['version'] ?? '';
+	$retry         = $retryTemplates || $templates->mayRetry($pluginVersion);
 
-	if ($schema->isCurrent() && $schema->recordedPluginVersion() === $info['version'] && $schema->hooksRegistered() && ($templates->isCurrent() || !$retry)) {
+	if ($schema->isCurrent() && $schema->recordedPluginVersion() === $pluginVersion && $schema->hooksRegistered() && ($templates->isCurrent() || !$retry)) {
 		return true;
 	}
 
@@ -210,10 +211,10 @@ function plugin_smokeping_upgrade(bool $retryTemplates = false): bool {
 	// the plugin still records its version so the next request does not
 	// repeat the import.
 	if (!$templates->isCurrent() && $retry) {
-		$templates->install($info['version']);
+		$templates->install($pluginVersion);
 	}
 
-	$schema->recordPluginVersion($info['version'], $info['author'], $info['homepage']);
+	$schema->recordPluginVersion($pluginVersion, $info['author'] ?? '', $info['homepage'] ?? '');
 
 	return true;
 }

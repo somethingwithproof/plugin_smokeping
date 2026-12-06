@@ -163,9 +163,20 @@ final class RrdtoolProcess implements RrdReader {
 		}
 
 		// LC_ALL=C keeps the decimal separator a dot, as Cacti does for fetch.
+		$pipes   = [];
 		$process = proc_open([$this->rrdtool, '-'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, ['LC_ALL' => 'C', 'PATH' => '/usr/bin:/bin']);
 
-		if (!is_resource($process)) {
+		if (!is_resource($process) || !isset($pipes[0], $pipes[1]) || !is_resource($pipes[0]) || !is_resource($pipes[1])) {
+			foreach ($pipes as $pipe) {
+				if (is_resource($pipe)) {
+					fclose($pipe);
+				}
+			}
+
+			if (is_resource($process)) {
+				proc_close($process);
+			}
+
 			throw new \RuntimeException('Unable to start rrdtool');
 		}
 

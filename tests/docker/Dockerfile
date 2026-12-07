@@ -32,6 +32,6 @@ FROM php:8.6-cli@sha256:9bc69093cdff73d2dcf12bc34f4c308b8496a27dc3e6a4d0c3328772
 
 RUN apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-		curl libgmp-dev libicu-dev libldap2-dev libpng-dev libsnmp-dev mariadb-client rrdtool smokeping snmp \
-	&& docker-php-ext-install -j"$(nproc)" gd gmp intl ldap pcntl pdo_mysql snmp sockets \
+		curl libgmp-dev libicu-dev libldap2-dev libonig-dev libpng-dev libsnmp-dev mariadb-client rrdtool smokeping snmp \
+	&& docker-php-ext-install -j"$(nproc)" gd gmp intl ldap mbstring pcntl pdo_mysql snmp sockets \
 	&& rm -rf /var/lib/apt/lists/*

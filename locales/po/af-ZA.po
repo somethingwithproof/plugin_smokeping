@@ -332,7 +332,7 @@ msgstr "Opgelaaide lêer"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Slegs vir 'n opgelaaide lêer: 'n SmokePing-opstelling van hoogstens 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Toestelle"
 
@@ -432,7 +432,7 @@ msgstr "Voer in"
 msgid "Section"
 msgstr "Afdeling"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Teikens"
 
@@ -496,7 +496,7 @@ msgstr "Geen toestel nie."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Opsomming"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing-admin"
 msgid "SmokePing Health"
 msgstr "SmokePing-gesondheid"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Die teiken is nog nie gestoor nie."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Die teiken stuur %d pings per rondte. Rookgrafieke bestaan slegs vir 10, 20 en 30; dit het slegs opsommingsdata."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Die teiken stuur %d pings per rondte. Rookgrafieke bestaan slegs vir 5, 10, 20 en 30; dit het slegs opsommingsdata."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "toestel %d kon nie by die boom gevoeg word nie"
 msgid "device %d under tree branch %s"
 msgstr "toestel %d onder boomtak %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Grafiek %d kon nie onder %s bygevoeg word nie."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Geen ooreenstemmende grafiek is opgestel nie."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Laaste uur vir %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Rang"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Teiken"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Geskiedenis van die hoofbediener"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Die sorteerder het geen teikens teruggegee nie."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Waarde"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Grafieke"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "die teiken is nog nie gestoor nie"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "toestel %d is aan die nuwe teiken gekarteer"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Waarnemergrafiek"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Mediaan-RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Vergelyking van waarnemers"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Toestand"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Varsheid"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Geskiedenis (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Mediaan"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Teiken"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Geen SmokePing-teikens is gekarteer aan toestelle wat jy kan sien nie."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "In instandhouding"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Nee"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Nooit waargeneem nie"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Mediaan-RTT per waarnemer vir %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Latensiegeskiedenis vir %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Bestemming"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Alle"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Nee"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Invoer/Uitvoer"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Jy het nie toestemming om SmokePing-teikens by te voeg nie."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Filter die kieslys"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Geen ooreenstemmende kieslysitems nie."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

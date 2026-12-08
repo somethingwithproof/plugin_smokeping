@@ -106,7 +106,7 @@ final class SmokeProvisioner {
 		}
 
 		if (!in_array($target->pings, TemplateInstaller::PINGS, true)) {
-			return __('The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only.', $target->pings, 'smokeping');
+			return __('The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only.', $target->pings, 'smokeping');
 		}
 
 		if ($this->rrdProxy) {

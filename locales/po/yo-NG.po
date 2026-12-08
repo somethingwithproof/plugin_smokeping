@@ -332,7 +332,7 @@ msgstr "Fáìlì Tí A Gbé Sókè"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Fún fáìlì tí a gbé sókè nìkan: ìṣètò SmokePing tí kò ju 4 MiB lọ."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Àwọn ẹ̀rọ"
 
@@ -432,7 +432,7 @@ msgstr "Kó wọlé"
 msgid "Section"
 msgstr "Ìpín"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Àwọn Àfojúsùn"
 
@@ -496,7 +496,7 @@ msgstr "Kò sí ẹ̀rọ."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Àkópọ̀"
 
@@ -842,7 +842,7 @@ msgstr "Alábòójútó SmokePing"
 msgid "SmokePing Health"
 msgstr "Ìlera SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "A kò tíì fi ibi-àfojúsùn náà pamọ́."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Ibi-àfojúsùn náà ń fi ping %d ránṣẹ́ ní ìyípo kọ̀ọ̀kan. Àwọn àwòrán èéfín wà fún 10, 20, àti 30 nìkan; dátà àkópọ̀ nìkan ni ó ní."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Ibi-àfojúsùn náà ń fi ping %d ránṣẹ́ ní ìyípo kọ̀ọ̀kan. Àwọn àwòrán èéfín wà fún 5, 10, 20, àti 30 nìkan; dátà àkópọ̀ nìkan ni ó ní."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "a kò lè fi ẹ̀rọ %d kún igi náà"
 msgid "device %d under tree branch %s"
 msgstr "ẹ̀rọ %d lábẹ́ ẹ̀ka igi %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Kò ṣeé fi àwòrán %d kún abẹ́ %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Kò sí àwòrán àtẹ tó bá a mu tí a ti ṣètò."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Wákàtí tó kọjá fún %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Ipò"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Ibi Àfojúsùn"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Ìtàn sáfà àkọ́kọ́"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Ètò ìtòlẹ́sẹẹsẹ kò dá ibi àfojúsùn kankan padà."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Iye"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Àwọn àwòrán àtẹ"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "a kò tíì fi ibi-àfojúsùn náà pamọ́"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "a ti so ẹ̀rọ %d pọ̀ mọ́ ibi-àfojúsùn tuntun náà"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Àwòrán olùṣọ́"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Iye àárín RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Ìfiwéra àwọn olùṣọ́"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Ipò"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Ìtuntun"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Ìtàn (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Àárín"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Ibi Àfojúsùn"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Kò sí àwọn ibi-àfojúsùn SmokePing kankan tí a so pọ̀ mọ́ àwọn ẹ̀rọ tí o lè wò."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Wà lábẹ́ ìtọ́jú"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Rárá"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "A kò ṣe àkíyèsí rẹ̀ láé"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Iye àárín RTT olùṣọ́ kọ̀ọ̀kan fún %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Ìtàn ìdádúró fún %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Ibi tí a ń lọ"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Gbogbo"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Rárá"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Ìkówọlé/Ìkójáde"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "O kò ní àṣẹ láti fi àwọn ibi-àfojúsùn SmokePing kún un."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Ṣàlẹ̀mọ́ àkójọ aṣàyàn"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Kò sí ohun tó bá àwárí mu nínú àkójọ aṣàyàn."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

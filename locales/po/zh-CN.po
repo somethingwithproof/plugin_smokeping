@@ -332,7 +332,7 @@ msgstr "上传的文件"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "仅用于上传的文件：大小不超过 4 MiB 的 SmokePing 配置。"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "设备"
 
@@ -432,7 +432,7 @@ msgstr "导入"
 msgid "Section"
 msgstr "分区"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "目标"
 
@@ -496,7 +496,7 @@ msgstr "无设备。"
 msgid "Smoke"
 msgstr "烟雾"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "汇总"
 
@@ -782,7 +782,7 @@ msgstr "预期的 %d 个 RRD 文件中有 %d 个无法通过挂载访问，例�
 msgid "Review the recorded observations below. Acknowledgments are personal to this session, expire when observations change, and never suppress alerts or change health."
 msgstr "查看下方记录的观测结果。确认记录仅对当前会话中的您有效，在观测结果变化时失效，且不会抑制告警或更改健康状态。"
 
-#: lib/OperatorPage.php lib/Pages.php
+#: lib/OperatorPage.php lib/Pages.php smokeping.php
 msgid "SmokePing Operations"
 msgstr "SmokePing 运维"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing 管理"
 msgid "SmokePing Health"
 msgstr "SmokePing 健康状况"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "目标尚未保存。"
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "目标每轮发送 %d 个 ping。烟雾图仅适用于 10、20 和 30；此目标只有汇总数据。"
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "目标每轮发送 %d 个 ping。烟雾图仅适用于 5、10、20 和 30；此目标只有汇总数据。"
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "无法将设备 %d 添加到树中"
 msgid "device %d under tree branch %s"
 msgstr "设备 %d 位于树分支 %s 下"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "无法将图表 %d 添加到 %s 下。"
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "未配置匹配的图表。"
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s 最近一小时"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "排名"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "目标"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "主节点历史记录"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "排序后未找到目标。"
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "值"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "图表"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "目标尚未保存"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "设备 %d 已映射到新目标"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "观测点图表"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT 中位数（%s）"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "观测点对比"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "状况"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "新鲜度"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "历史记录（%s）"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "中位数"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "目标"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "没有 SmokePing 目标映射到您可查看的设备。"
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "维护中"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "否"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "从未观测到"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "各观测点到 %s 的 RTT 中位数"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s 的延迟历史记录（%s）"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "目的地"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "全部"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "否"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "导入/导出"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "您无权添加 SmokePing 目标。"
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "筛选菜单"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "没有匹配的菜单项。"
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

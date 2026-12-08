@@ -332,7 +332,7 @@ msgstr "Rakitra Nampakarina"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Ho an'ny rakitra nampakarina ihany: fikirakirana SmokePing tsy mihoatra ny 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Fitaovana"
 
@@ -432,7 +432,7 @@ msgstr "Ampidiro"
 msgid "Section"
 msgstr "Fizarana"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Lasibatra"
 
@@ -496,7 +496,7 @@ msgstr "Tsy misy fitaovana."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Famintinana"
 
@@ -842,7 +842,7 @@ msgstr "Mpandrindra SmokePing"
 msgid "SmokePing Health"
 msgstr "Fahasalaman'ny SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Mbola tsy voatahiry ny lasibatra."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Mandefa ping %d isaky ny fihodinana ny lasibatra. Ny grafika smoke dia tsy misy afa-tsy ho an'ny 10, 20, ary 30; angona famintinana ihany no ananany."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Mandefa ping %d isaky ny fihodinana ny lasibatra. Ny grafika smoke dia tsy misy afa-tsy ho an'ny 5, 10, 20, ary 30; angona famintinana ihany no ananany."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "tsy afaka nampiana tao amin'ny hazo ny fitaovana %d"
 msgid "device %d under tree branch %s"
 msgstr "fitaovana %d eo ambanin'ny sampan'ny hazo %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Ny kisary %d dia tsy azo nampiana teo ambanin’ny %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Tsy misy kisary mifanaraka voarindra."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Ora farany ho an’ny %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Laharana"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Tanjona"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Tantaran’ny lohamilina fototra"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Tsy nisy kendrena naverin’ny mpandahatra."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Sanda"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Kisary"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "mbola tsy voatahiry ny lasibatra"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "ny fitaovana %d dia nampifandraisina tamin'ny lasibatra vaovao"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Kisarin’ny mpanara-maso"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT mediana (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Fampitahana ny mpanara-maso"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Toe-javatra"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Fahavaozana"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Tantara (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Mediana"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Tanjona"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Tsy misy lasibatra SmokePing nampifandraisina tamin'ny fitaovana azonao jerena."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Eo am-pikojakojana"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Tsia"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Tsy mbola hita mihitsy"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "RTT mediana isaky ny mpanara-maso ho an’ny %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Tantaran’ny fahatarana ho an’ny %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Toerana haleha"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Rehetra"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Tsia"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Fanafarana/Fanondranana"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Tsy manana fahazoan-dalana hanampy lasibatra SmokePing ianao."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Sivano ny menio"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Tsy misy safidy mifanaraka ao amin’ny menio."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -332,7 +332,7 @@ msgstr "Ifayela Elilayishiwe"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Okwefayela elilayishiwe kuphela: ukucushwa kwe-SmokePing okungabi ngaphezu kuka-4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Amadivayisi"
 
@@ -432,7 +432,7 @@ msgstr "Ngenisa"
 msgid "Section"
 msgstr "Isigaba"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Okuhlosiwe"
 
@@ -496,7 +496,7 @@ msgstr "Ayikho idivayisi."
 msgid "Smoke"
 msgstr "I-Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Isifinyezo"
 
@@ -842,7 +842,7 @@ msgstr "Umlawuli we-SmokePing"
 msgid "SmokePing Health"
 msgstr "Impilo ye-SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Okuhlosiwe akukalondolozwa okwamanje."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Okuhlosiwe kuthumela ama-ping angu-%d ngomjikelezo ngamunye. Amagrafu e-smoke akhona kuphela ngo-10, 20, no-30; kunedatha efingqiwe kuphela."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Okuhlosiwe kuthumela ama-ping angu-%d ngomjikelezo ngamunye. Amagrafu e-smoke akhona kuphela ngo-5, 10, 20, no-30; kunedatha efingqiwe kuphela."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "idivayisi %d ayikwazanga ukwengezwa esihlahleni"
 msgid "device %d under tree branch %s"
 msgstr "idivayisi %d ngaphansi kwegatsha lesihlahla %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Igrafu %d ayikwazanga ukungezwa ngaphansi kwe-%s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Alikho ishadi elifanele elilungisiwe."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Ihora lokugcina le-%s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Izinga"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Ithagethi"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Umlando weseva eyinhloko"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Uhlelo lokuhlunga alubuyisanga okuqondiwe."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Inani"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Amashadi"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "okuhlosiwe akukalondolozwa okwamanje"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "idivayisi %d ihlelwe kokuhlosiwe okusha"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Igrafu yomqaphi"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Imediyani ye-RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Ukuqhathaniswa kwabaqaphi"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Isimo"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Ubusha"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Umlando (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Imediyani"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Ithagethi"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Akukho okuhlosiwe kwe-SmokePing okuhlelwe kumadivayisi ongawabuka."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Kukulungiswa"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Cha"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Akukaze kubonakale"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Imediyani ye-RTT yomqaphi ngamunye ye-%s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Umlando wokubambezeleka kwe-%s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Indawo okuya kuyo"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Konke"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Cha"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Ngenisa/Thumela"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Awunayo imvume yokwengeza okuhlosiwe kwe-SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Hlunga imenyu"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Azikho izinto zemenyu ezihambisanayo."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -109,6 +109,16 @@ final class RrdtoolProcess implements RrdReader {
 			}
 		}
 
+		// A child stuck on an RRD can ignore both quit and EOF. proc_close()
+		// waits for it indefinitely, even after the command's read timeout.
+		$deadline = hrtime(true) + 250_000_000;
+		while (proc_get_status($this->process)['running']) {
+			if (hrtime(true) >= $deadline) {
+				proc_terminate($this->process, 9);
+				break;
+			}
+			usleep(10_000);
+		}
 		proc_close($this->process);
 
 		$this->process = null;
@@ -133,23 +143,36 @@ final class RrdtoolProcess implements RrdReader {
 		fflush($this->pipes[0]);
 
 		$output = '';
-
-		while (($line = fgets($this->pipes[1])) !== false) {
-			if (str_starts_with($line, 'OK ')) {
-				return $output;
+		$pending = '';
+		$deadline = hrtime(true) + $this->timeout * 1_000_000_000;
+		while (($remaining = $deadline - hrtime(true)) > 0) {
+			$read = [$this->pipes[1]];
+			$write = $except = null;
+			$ready = stream_select($read, $write, $except, intdiv($remaining, 1_000_000_000), intdiv($remaining % 1_000_000_000, 1000));
+			if ($ready !== 1) {
+				break;
 			}
-
-			if (str_starts_with($line, 'ERROR')) {
-				throw new \RuntimeException(trim($line));
+			$chunk = fread($this->pipes[1], 8192);
+			if ($chunk === false || $chunk === '') {
+				break;
 			}
-
-			$output .= $line;
+			$pending .= $chunk;
+			while (($newline = strpos($pending, "\n")) !== false) {
+				$line = substr($pending, 0, $newline + 1);
+				$pending = substr($pending, $newline + 1);
+				if (str_starts_with($line, 'OK ')) {
+					return $output;
+				}
+				if (str_starts_with($line, 'ERROR')) {
+					throw new \RuntimeException(trim($line));
+				}
+				$output .= $line;
+			}
 		}
 
-		$meta = stream_get_meta_data($this->pipes[1]);
+		$timedOut = hrtime(true) >= $deadline || ($ready ?? null) === 0;
 		$this->close();
-
-		throw new \RuntimeException($meta['timed_out'] ? 'rrdtool did not answer in time' : 'rrdtool exited unexpectedly');
+		throw new \RuntimeException($timedOut ? 'rrdtool did not answer in time' : 'rrdtool exited unexpectedly');
 	}
 
 	/** Start. */
@@ -180,7 +203,7 @@ final class RrdtoolProcess implements RrdReader {
 			throw new \RuntimeException('Unable to start rrdtool');
 		}
 
-		stream_set_timeout($pipes[1], $this->timeout);
+		stream_set_blocking($pipes[1], false);
 
 		$this->process = $process;
 		$this->pipes   = $pipes;

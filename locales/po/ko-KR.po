@@ -332,7 +332,7 @@ msgstr "업로드한 파일"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "업로드한 파일 전용: 최대 4 MiB의 SmokePing 구성입니다."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "장치"
 
@@ -432,7 +432,7 @@ msgstr "가져오기"
 msgid "Section"
 msgstr "섹션"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "대상"
 
@@ -496,7 +496,7 @@ msgstr "장치가 없습니다."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "요약"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing 관리자"
 msgid "SmokePing Health"
 msgstr "SmokePing 상태"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "대상이 아직 저장되지 않았습니다."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "대상이 라운드당 %d회의 ping을 보냅니다. 스모크 그래프는 10, 20, 30에 대해서만 존재하므로 요약 데이터만 있습니다."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "대상이 라운드당 %d회의 ping을 보냅니다. 스모크 그래프는 5, 10, 20, 30에 대해서만 존재하므로 요약 데이터만 있습니다."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "장치 %d을(를) 트리에 추가할 수 없음"
 msgid "device %d under tree branch %s"
 msgstr "장치 %d (트리 분기 %s 하위)"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "그래프 %d을(를) %s 아래에 추가할 수 없습니다."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "일치하는 차트가 설정되어 있지 않습니다."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s의 최근 1시간"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "순위"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "대상"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "주 서버 기록"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "정렬 결과에 대상이 없습니다."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "값"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "차트"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "대상이 아직 저장되지 않음"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "장치 %d이(가) 새 대상에 매핑되었습니다"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "관측 지점 그래프"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT 중앙값 (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "관측 지점 비교"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "상태"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "최신 상태"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "기록 (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "중앙값"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "대상"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "볼 수 있는 장치에 매핑된 SmokePing 대상이 없습니다."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "유지 관리 중"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "아니요"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "관측된 적 없음"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s에 대한 관측 지점별 RTT 중앙값"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s의 지연 시간 기록 (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "목적지"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "전체"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "아니요"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "가져오기/내보내기"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "SmokePing 대상을 추가할 권한이 없습니다."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "메뉴 필터링"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "일치하는 메뉴 항목이 없습니다."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

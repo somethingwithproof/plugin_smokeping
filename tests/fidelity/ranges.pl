@@ -34,7 +34,7 @@ my $segment = 36;
 my @ranges = (['all', $t0, $t0 + 4 * $segment * $step]);
 push @ranges, ["segment$_", $t0 + $_ * $segment * $step, $t0 + ($_ + 1) * $segment * $step] for 0 .. 3;
 
-for my $pings (10, 20, 30) {
+for my $pings (5, 10, 20, 30) {
 	for my $r (@ranges) {
 		my ($name, $start, $end) = @$r;
 		my $out = `$rrdtool graph /dev/null --start $start --end $end DEF:maxping=$dir/p$pings.rrd:median:AVERAGE PRINT:maxping:MAX:%le 2>&1`;

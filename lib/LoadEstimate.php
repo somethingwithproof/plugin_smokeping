@@ -77,10 +77,10 @@ final readonly class LoadEstimate {
 				$updates += $locations / $target->step;
 			}
 
-			// The smoke data source and graph exist for 10, 20, and 30 pings only.
-			if (in_array($target->pings, [10, 20, 30], true)) {
+			// The five-ping graph has two smoke bands and fewer distinct loss thresholds.
+			if (in_array($target->pings, TemplateInstaller::PINGS, true)) {
 				$rows  += $locations * ($target->pings + 3);
-				$items += $locations * ($target->pings + self::SMOKE_ITEMS_BEYOND_PINGS);
+				$items += $locations * ($target->pings === 5 ? 30 : $target->pings + self::SMOKE_ITEMS_BEYOND_PINGS);
 			}
 
 			$rows  += 3;

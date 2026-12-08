@@ -332,7 +332,7 @@ msgstr "பதிவேற்றப்பட்ட கோப்பு"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "பதிவேற்றப்பட்ட கோப்பிற்கு மட்டும்: அதிகபட்சம் 4 MiB அளவுள்ள SmokePing கட்டமைப்பு."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "சாதனங்கள்"
 
@@ -432,7 +432,7 @@ msgstr "இறக்குமதி"
 msgid "Section"
 msgstr "பிரிவு"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "இலக்குகள்"
 
@@ -496,7 +496,7 @@ msgstr "சாதனம் இல்லை."
 msgid "Smoke"
 msgstr "ஸ்மோக்"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "சுருக்கம்"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing நிர்வாகி"
 msgid "SmokePing Health"
 msgstr "SmokePing நலன்"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "இலக்கு இன்னும் சேமிக்கப்ப�
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "இலக்கு ஒரு சுற்றுக்கு %d பிங்குகளை அனுப்புகிறது. ஸ்மோக் வரைபடங்கள் 10, 20 மற்றும் 30 ஆகியவற்றிற்கு மட்டுமே உள்ளன; இதில் சுருக்கத் தரவு மட்டுமே உள்ளது."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "இலக்கு ஒரு சுற்றுக்கு %d பிங்குகளை அனுப்புகிறது. ஸ்மோக் வரைபடங்கள் 5, 10, 20 மற்றும் 30 ஆகியவற்றிற்கு மட்டுமே உள்ளன; இதில் சுருக்கத் தரவு மட்டுமே உள்ளது."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "சாதனம் %d ஐ மரத்தில் சேர்க்க
 msgid "device %d under tree branch %s"
 msgstr "சாதனம் %d, மரக் கிளை %s இன் கீழ்"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "வரைபடம் %d ஐ %s இன் கீழ் சேர்க்க முடியவில்லை."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "பொருந்தும் விளக்கப்படம் எதுவும் அமைக்கப்படவில்லை."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s க்கான கடந்த ஒரு மணி நேரம்"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "தரவரிசை"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "இலக்கு"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "முதன்மை சேவையக வரலாறு"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "வரிசைப்படுத்தியதில் இலக்குகள் எதுவும் கிடைக்கவில்லை."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "மதிப்பு"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "விளக்கப்படங்கள்"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "இலக்கு இன்னும் சேமிக்கப்படவில்லை"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "சாதனம் %d புதிய இலக்குடன் இணைக்கப்பட்டுள்ளது"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "கண்காணிப்பாளரின் வரைபடம்"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "நடுநிலை RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "கண்காணிப்பாளர்களின் ஒப்பீடு"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "நிலை"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "புதுமை"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "வரலாறு (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "இடைநிலை"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "இலக்கு"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "நீங்கள் பார்க்கக்கூடிய சாதனங்களுடன் எந்த SmokePing இலக்குகளும் இணைக்கப்படவில்லை."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "பராமரிப்பில் உள்ளது"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "இல்லை"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "ஒருபோதும் கவனிக்கப்படவில்லை"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s க்கான கண்காணிப்பாளர்களின் நடுநிலை RTT"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s க்கான தாமத வரலாறு (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "சேருமிடம்"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "அனைத்தும்"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "இல்லை"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "இறக்குமதி/ஏற்றுமதி"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "SmokePing இலக்குகளைச் சேர்க்க உங்களுக்கு அனுமதி இல்லை."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "பட்டியை வடிகட்டவும்"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "பொருந்தும் பட்டி உருப்படிகள் எதுவும் இல்லை."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

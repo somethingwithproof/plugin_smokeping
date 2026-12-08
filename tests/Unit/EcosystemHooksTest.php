@@ -57,7 +57,8 @@ describe('Ecosystem hook registrations', function () {
 			->and(Schema::HOOKS)->toHaveKey('doctor_register_debug_info', 'smokeping_doctor_register_debug_info')
 			->and(Schema::HOOKS)->toHaveKey('casc_register_providers', 'smokeping_casc_register_providers')
 			->and(Schema::HOOKS)->toHaveKey('replicate_out', 'smokeping_replicate_out')
-			->and(Schema::HOOKS)->toHaveCount(23);
+			->and(Schema::HOOKS)->toHaveKey('top_graph_jquery_function', 'smokeping_graph_tree_charts')
+			->and(Schema::HOOKS)->toHaveCount(24);
 
 		foreach ([
 			'smokeping_abilities_register',

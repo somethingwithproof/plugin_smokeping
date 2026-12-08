@@ -1,4 +1,4 @@
-<!-- Source: docs/provisioning.md; SHA256: 3a7e1fea196c12380b832900900588d2e2f745bcd71a27980c49bdb268d119c6 -->
+<!-- Source: docs/provisioning.md; SHA256: 07b08ea559f30f8605edc5cbb4bfc7b5783e7eedea31bbd1dd0892442d0bedde -->
 
 <a id="adding-smokeping-targets-to-cacti"></a>
 # Añadir objetivos SmokePing a Cacti
@@ -13,7 +13,17 @@ En SmokePing Inventory, un objetivo presente sin asociar tiene el enlace **Add t
 - **Crear un dispositivo nuevo** desde la plantilla «SmokePing Target». Usa el host del objetivo, desactiva la comprobación de disponibilidad (SmokePing ya lo mide) y se asigna al sondeador del lector.
 - **Asociarlo a un dispositivo existente.** La lista muestra dispositivos que puede modificar.
 
-En ambos casos recibe una fuente y gráfico resumen para alertas (véase [alertas](alerting.md)) y, si los datos SmokePing pueden representarse, un gráfico de humo por ubicación. No recibe gráfico de humo, y la página explica por qué, si `pings` no es 10, 20 o 30, si Cacti almacena RRD en RRDproxy o si el archivo no es visible mediante el montaje de solo lectura. Conserva sus datos resumen.
+En ambos casos recibe una fuente y gráfico resumen para alertas (véase [alertas](alerting.md)) y, si los datos SmokePing pueden representarse, un gráfico de humo por ubicación. No recibe gráfico de humo, y la página explica por qué, si `pings` no es 5, 10, 20 o 30, si Cacti almacena RRD en RRDproxy o si el archivo no es visible mediante el montaje de solo lectura. Conserva sus datos resumen.
+
+En la pestaña de monitoreo **SmokePing**, abra **Regions** en la barra lateral y seleccione una región o una ciudad. La tabla de estado muestra las observaciones más recientes. En la vista regional, el gráfico comparativo de cada destino muestra la mediana del tiempo de ida y vuelta (RTT) con una línea por cada observador que tenga permiso para ver. Para el período mostrado, la leyenda indica el promedio de las medianas de RTT de las rondas (`av md`), la pérdida media de paquetes (`av ls`, %) y el promedio de las desviaciones estándar del RTT calculadas dentro de cada ronda (`av sd`). La leyenda ajusta automáticamente la escala del RTT y de la desviación estándar a partir de los segundos y muestra, por ejemplo, milisegundos (ms) o microsegundos (µs). El eje de RTT del gráfico está en milisegundos. El cociente (`am/as`) se obtiene dividiendo el promedio de las medianas entre el promedio de las desviaciones estándar. En las fuentes de datos de resumen, las estadísticas que requieren los tiempos de cada ping aparecen como `n/a`.
+
+Seleccione una ciudad para ver, bajo cada intervalo de detalle configurado, un gráfico por cada observador autorizado, en el mismo orden que en SmokePing. Seleccione un gráfico para abrir la vista de zoom de Cacti.
+
+Si SmokePing tiene gráficos de clasificación configurados, abra **Charts** para ver cómo se ordenan los objetivos según las métricas elegidas para la última ronda de sondeo del nodo maestro (pérdida de paquetes, RTT máximo, mediana del RTT o desviación estándar del RTT).
+
+En la pestaña principal **Graphs** de Cacti, despliegue el árbol importado de SmokePing. **Regions** da acceso a los gráficos de las ciudades. Si SmokePing tiene clasificaciones configuradas, despliegue **Charts** y seleccione una clasificación para abrirla en el visor de SmokePing.
+
+En la pestaña **SmokePing**, abra **Summary** para consultar cuántos dispositivos asociados cumplen los filtros actuales, cuántos de ellos están en mantenimiento, cuántos objetivos distintos coinciden y cuántas combinaciones de objetivo y observador aún no han enviado datos. Las tarjetas incluyen todas las páginas de resultados. **Summary** está cerrado inicialmente y se ofrece cuando Cacti dispone de los componentes de tarjetas. Las instalaciones anteriores de Cacti siguen mostrando la tabla de estado y los gráficos.
 
 La fuente resumen la sondea el sondeador que ejecuta el lector. Si un dispositivo existente usa otro sondeador, el complemento no crea la fuente e indica cuál usar. Salud enumera dispositivos cambiados a otro sondeador posteriormente.
 
@@ -40,9 +50,9 @@ Después, las opciones:
 | Plantilla de dispositivo | SmokePing Target | Plantilla de los dispositivos creados. |
 | Sondeador | El del lector | Debe ejecutar el lector; se rechaza cualquier otro porque sus fuentes resumen no obtendrían datos. |
 | Sitio | Ninguno | Sitio de los dispositivos nuevos. |
-| Árbol de gráficos | No reflejar | Árbol existente o nuevo por nombre. Cada sección SmokePing forma una rama, cada dispositivo una entrada de host bajo la rama de sus objetivos. |
+| Árbol de gráficos | No reflejar | Árbol existente o nuevo por nombre. Cada sección y cada objetivo tienen una rama con la etiqueta del menú de SmokePing. Cada sección muestra un gráfico por cada objetivo que depende directamente de ella y conserva las entradas de los dispositivos de Cacti. La rama de cada objetivo contiene sus gráficos históricos y de resumen para las distintas ubicaciones de observación, incluso si varios objetivos comparten un dispositivo. Cacti aplica los permisos habituales de los gráficos. Cuando dos ramas del mismo nivel y del mismo padre comparten una etiqueta de menú, se distinguen por los nombres de la configuración. |
 
-**Preview** lee sin escribir nada. Muestra secciones con casillas (selecciónelas y pulse **Update Preview** para importar solo esos objetivos), dispositivos que crear o reutilizar, gráficos que crear, objetivos solo con resumen y su motivo (`pings` distinto de 10, 20 o 30, o RRDproxy), ramas y entradas del árbol y carga estimada, igual que la acción masiva. Se reutiliza un dispositivo si, en el sondeador elegido, tiene el host del objetivo (y, con uno por objetivo, su título como descripción); si coinciden dos, se omiten y enumeran esos objetivos para asociarlos en SmokePing Inventory. **Import** aplica exactamente el plan mostrado con las funciones Cacti de dispositivos, gráficos y árboles. Si cambió la configuración o Cacti desde la vista previa, no escribe nada y debe repetirla.
+**Preview** lee sin escribir nada. Muestra secciones con casillas (selecciónelas y pulse **Update Preview** para importar solo esos objetivos), dispositivos que crear o reutilizar, gráficos que crear, objetivos solo con resumen y su motivo (`pings` distinto de 5, 10, 20 o 30, o RRDproxy), ramas y entradas del árbol y carga estimada, igual que la acción masiva. Se reutiliza un dispositivo si, en el sondeador elegido, tiene el host del objetivo (y, con uno por objetivo, su título como descripción); si coinciden dos, se omiten y enumeran esos objetivos para asociarlos en SmokePing Inventory. **Import** aplica exactamente el plan mostrado con las funciones Cacti de dispositivos, gráficos y árboles. Si cambió la configuración o Cacti desde la vista previa, no escribe nada y debe repetirla.
 
 Importar otra vez no crea nada nuevo: los objetivos asociados conservan dispositivos, se reutilizan gráficos y entradas del árbol, y cada objetivo se indica como ya existente en Cacti. Nunca se escribe en archivos SmokePing ni en el montaje.
 

@@ -1,0 +1,83 @@
+/* SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+.smokeping-viewer {
+	display: grid;
+	grid-template-columns: clamp(11rem, 18%, 17rem) minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+}
+.smokeping-sidebar {
+	position: sticky;
+	top: 0;
+	max-height: 85vh;
+	overflow: auto;
+	border-inline-end: 1px solid currentColor;
+	padding: .5rem .75rem .75rem .25rem;
+}
+.smokeping-sidebar summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+.smokeping-sidebar label {
+	display: block;
+	margin: .65rem 0 .2rem;
+}
+.smokeping-sidebar input {
+	box-sizing: border-box;
+	width: 100%;
+}
+.smokeping-sidebar ul {
+	list-style: none;
+	margin: .5rem 0 0;
+	padding: 0;
+}
+.smokeping-sidebar ul ul {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding-inline-start: 1.1rem;
+}
+.smokeping-sidebar li {
+	display: grid;
+	grid-template-columns: 1.5rem minmax(0, 1fr);
+	align-items: center;
+}
+.smokeping-sidebar li > a {
+	grid-column: 2;
+	grid-row: 1;
+	padding: .28rem .15rem;
+	overflow-wrap: anywhere;
+}
+.smokeping-sidebar a[aria-current="page"] {
+	font-weight: bold;
+	text-decoration: underline;
+}
+.smokeping-sidebar .smokeping-tree-toggle {
+	grid-column: 1;
+	grid-row: 1;
+	background: transparent;
+	border: 0;
+	color: inherit;
+	padding: .2rem;
+	cursor: pointer;
+}
+.smokeping-sidebar [aria-expanded="false"] {
+	transform: rotate(-90deg);
+}
+.smokeping-sidebar [hidden] {
+	display: none;
+}
+.smokeping-viewer-content {
+	min-width: 0;
+	overflow-x: auto;
+}
+.smokeping-summary {
+	margin-block: .5rem;
+}
+.smokeping-summary summary {
+	cursor: pointer;
+}
+@media (max-width: 700px) {
+	.smokeping-summary .ccGrid { --cc-cols: 2; }
+	.smokeping-viewer { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+	.smokeping-sidebar { position: static; max-height: none; border: 0; }
+}

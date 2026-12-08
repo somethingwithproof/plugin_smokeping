@@ -264,11 +264,17 @@ final class SmokepingImportService {
 
 		$branchIds = ['' => 0];
 
-		foreach ($plan->branches as $branch) {
+		foreach ($plan->branches as $branch => $title) {
+			$branch = (string) $branch;
 			$slash  = strrpos($branch, '/');
-			$parent = $branchIds[$slash === false ? '' : substr($branch, 0, $slash)] ?? 0;
-			$title  = $slash === false ? $branch : substr($branch, $slash + 1);
-			$id     = (int) api_tree_branch_exists($treeId, $parent, $title);
+			$parentPath = $slash === false ? '' : substr($branch, 0, $slash);
+
+			if (!isset($branchIds[$parentPath])) {
+				continue;
+			}
+
+			$parent = $branchIds[$parentPath];
+			$id     = $this->repository->branchId($treeId, $parent, $title);
 
 			if ($id === 0) {
 				$id = (int) api_tree_item_save(0, $treeId, TREE_ITEM_TYPE_HEADER, $parent, $title, 0, 0, 0, HOST_GROUPING_GRAPH_TEMPLATE, TREE_ORDERING_INHERIT, false);
@@ -276,7 +282,9 @@ final class SmokepingImportService {
 				$lines[] = $id > 0 ? __('tree branch %s', $branch, 'smokeping') : __('the tree branch %s could not be created', $branch, 'smokeping');
 			}
 
-			$branchIds[$branch] = $id;
+			if ($id > 0) {
+				$branchIds[$branch] = $id;
+			}
 		}
 
 		foreach ($plan->leaves as $leaf) {
@@ -293,6 +301,38 @@ final class SmokepingImportService {
 
 			$id      = (int) api_tree_item_save(0, $treeId, TREE_ITEM_TYPE_HOST, $parent, '', 0, $hostId, 0, HOST_GROUPING_GRAPH_TEMPLATE, TREE_ORDERING_INHERIT, false);
 			$lines[] = $id > 0 ? __('device %d under tree branch %s', $hostId, $leaf['branch'] === '' ? '/' : $leaf['branch'], 'smokeping') : __('device %d could not be added to the tree', $hostId, 'smokeping');
+		}
+
+		$paths = [];
+		foreach ($plan->graphs as $graph) {
+			$paths[$graph['path']][$graph['location']][$graph['kind']] = true;
+		}
+
+		$overview = [];
+		foreach ($this->repository->treeGraphs($options->pollerId, array_map('strval', array_keys($paths))) as $graph) {
+			$path = $graph['path'];
+
+			if (!isset($branchIds[$path], $paths[$path][$graph['location']][$graph['kind']])) {
+				continue;
+			}
+
+			$parents = [$branchIds[$path]];
+			// Cacti displays only graphs attached directly to the selected tree node.
+			if (!isset($overview[$path])) {
+				$parents[] = 0;
+				$slash = strrpos($path, '/');
+				if ($slash !== false) {
+					$parents[] = $branchIds[substr($path, 0, $slash)];
+				}
+				$overview[$path] = true;
+			}
+
+			foreach ($parents as $parent) {
+				if (!api_tree_graph_exists($treeId, $parent, $graph['id'])
+					&& !api_tree_item_save(0, $treeId, TREE_ITEM_TYPE_GRAPH, $parent, '', $graph['id'], 0, 0, HOST_GROUPING_GRAPH_TEMPLATE, TREE_ORDERING_INHERIT, false)) {
+					$lines[] = __('Graph %d could not be added under %s.', $graph['id'], $path, 'smokeping');
+				}
+			}
 		}
 
 		return $lines;

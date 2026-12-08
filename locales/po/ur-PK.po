@@ -332,7 +332,7 @@ msgstr "اپ لوڈ کردہ فائل"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "صرف اپ لوڈ کردہ فائل کے لیے: زیادہ سے زیادہ 4 MiB کی SmokePing کنفیگریشن۔"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "ڈیوائسز"
 
@@ -432,7 +432,7 @@ msgstr "درآمد کریں"
 msgid "Section"
 msgstr "حصہ"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "ٹارگٹس"
 
@@ -496,7 +496,7 @@ msgstr "کوئی ڈیوائس نہیں۔"
 msgid "Smoke"
 msgstr "اسموک"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "خلاصہ"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing ایڈمن"
 msgid "SmokePing Health"
 msgstr "SmokePing صحت"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "ٹارگٹ ابھی تک محفوظ نہیں کیا گیا ہے۔"
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "ٹارگٹ فی راؤنڈ %d پنگز بھیجتا ہے۔ اسموک گرافس صرف 10، 20، اور 30 کے لیے موجود ہیں؛ اس کے پاس صرف خلاصہ ڈیٹا ہے۔"
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "ٹارگٹ فی راؤنڈ %d پنگز بھیجتا ہے۔ اسموک گرافس صرف 5، 10، 20، اور 30 کے لیے موجود ہیں؛ اس کے پاس صرف خلاصہ ڈیٹا ہے۔"
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "ڈیوائس %d کو ٹری میں شامل نہیں کیا جا سکا"
 msgid "device %d under tree branch %s"
 msgstr "ڈیوائس %d، ٹری برانچ %s کے تحت"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "گراف %d کو %s کے تحت شامل نہیں کیا جا سکا۔"
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "کوئی مماثل چارٹ ترتیب نہیں دیا گیا۔"
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s کے لیے آخری گھنٹہ"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "درجہ"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "ٹارگٹ"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "مرکزی سرور کی تاریخچہ"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "ترتیب دینے پر کوئی ہدف نہیں ملا۔"
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "قدر"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "چارٹس"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "ٹارگٹ ابھی تک محفوظ نہیں کیا گیا ہے"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "ڈیوائس %d نئے ٹارگٹ کے ساتھ میپ ہے"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "مبصر کا گراف"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "درمیانی RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "مبصرین کا موازنہ"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "حالت"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "تازگی"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "تاریخچہ (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "وسطانیہ"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "ٹارگٹ"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "کوئی SmokePing ٹارگٹس ان ڈیوائسز کے ساتھ میپ نہیں ہیں جنہیں آپ دیکھ سکتے ہیں۔"
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "مینٹیننس میں ہے"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "نہیں"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "کبھی مشاہدہ نہیں ہوا"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s کے لیے مبصرین کی درمیانی RTT"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s کے لیے تاخیر کا تاریخچہ (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "منزل"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "تمام"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "نہیں"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "امپورٹ/ایکسپورٹ"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "آپ کو SmokePing ٹارگٹس شامل کرنے کی اجازت نہیں ہے۔"
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "مینو کو فلٹر کریں"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "مینو میں کوئی مماثل اندراج نہیں ہے۔"
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

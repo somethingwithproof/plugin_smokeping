@@ -43,6 +43,16 @@ jobs:
        github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.8@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fde7d16c3b165a331f15
+        env:
+          MYSQL_ROOT_PASSWORD: cactiroot
+          MYSQL_DATABASE: cacti
+          MYSQL_USER: cactiuser
+          MYSQL_PASSWORD: cactiuser
+        ports: ['3306:3306']
+        options: --health-cmd="mariadb-admin ping" --health-interval=10s --health-timeout=5s --health-retries=3
     steps:
     - name: Checkout full history
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,7 +74,7 @@ jobs:
       with:
         php-version: '8.3'
         tools: composer:2.10.3
-        extensions: intl, mbstring, xml, gmp
+        extensions: intl, mbstring, xml, gmp, pdo_mysql, gd, ldap, curl, snmp
         coverage: pcov
 
     # The same locked Pest harness as plugin-ci-workflow.yml.
@@ -102,6 +112,40 @@ jobs:
 
     # workflow_dispatch does not infer the branch, so the context is checked
     # before it reaches the scanner's arguments.
+    - name: Checkout Cacti for the installed application tests
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: Cacti/cacti
+        ref: release/1.2.31
+        persist-credentials: false
+        path: coverage-core
+
+    - name: Measure the installed importer and browser workflows
+      env:
+        MYSQL_PWD: cactiroot
+        SMOKEPING_TEST_DATABASE: disposable
+        SP_COVERAGE_PORT: '8099'
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/web" "$RUNNER_TEMP/application-hits"
+        export CACTI_PATH="$RUNNER_TEMP/web/cacti" SP_COVERAGE_DIR="$RUNNER_TEMP/application-hits"
+        mv coverage-core "$CACTI_PATH"
+        mkdir -p "$CACTI_PATH/plugins/smokeping"
+        rsync -a --exclude='/.git' --exclude=/coverage/ ./ "$CACTI_PATH/plugins/smokeping/"
+        sudo apt-get update
+        sudo apt-get install -y rrdtool mariadb-client
+        npm --prefix "$RUNNER_TEMP/browser" install --no-save @playwright/test@1.52.0 v8-to-istanbul@9.3.0
+        "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+        export NODE_PATH="$RUNNER_TEMP/browser/node_modules" PLAYWRIGHT_PATH="$RUNNER_TEMP/browser/node_modules/@playwright/test"
+        mariadb -h127.0.0.1 -uroot -e "GRANT SELECT ON mysql.time_zone_name TO 'cactiuser'@'%';"
+        mariadb -h127.0.0.1 -uroot cacti < "$CACTI_PATH/cacti.sql"
+        sed 's/localhost/127.0.0.1/g' "$CACTI_PATH/include/config.php.dist" > "$CACTI_PATH/include/config.php"
+        (cd "$CACTI_PATH" && php cli/install_cacti.php --accept-eula --install --force)
+        bash tests/coverage/imported-browser.sh
+        BROWSER_COVERAGE_OUTPUT="$SP_COVERAGE_DIR/graph-tree.json" node tests/a11y/graph-tree-browser.mjs
+        node tests/coverage/graph-tree-lcov.cjs "$SP_COVERAGE_DIR/graph-tree.json" coverage/graph-tree.lcov
+        python3 tests/coverage/merge.py coverage/clover.xml "$SP_COVERAGE_DIR" coverage/application.xml
+
     - name: Select branch or pull request context
       id: context
       env:

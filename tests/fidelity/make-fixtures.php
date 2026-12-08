@@ -19,7 +19,7 @@
 
 /*
  * Create RRDs with SmokePing's layout and known values for the graph fidelity
- * comparison. One file per ping count (10, 20, 30), step 300, four consecutive
+ * comparison. One file per ping count (5, 10, 20, 30), step 300, four consecutive
  * segments of 36 rounds each:
  *
  *   0: normal            no loss, spread varies with the round number
@@ -50,7 +50,7 @@ if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
 
 $rrd = popen('rrdtool - > /dev/null', 'w');
 
-foreach (array(10, 20, 30) as $pings) {
+foreach (array(5, 10, 20, 30) as $pings) {
 	$file = "$dir/p$pings.rrd";
 	$hb   = 2 * STEP;
 	$ds   = array("DS:uptime:GAUGE:$hb:0:U", "DS:loss:GAUGE:$hb:0:$pings", "DS:median:GAUGE:$hb:0:U");
@@ -70,7 +70,7 @@ foreach (array(10, 20, 30) as $pings) {
 		$lost    = 0;
 
 		if ($segment === 1) {
-			$lost = 1 + ($round % intdiv($pings, 2));
+			$lost = 1 + ($round % ($pings - 1));
 		} elseif ($segment === 2) {
 			$lost = $pings;
 		}

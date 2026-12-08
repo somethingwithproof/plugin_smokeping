@@ -65,15 +65,7 @@ for kv in "path_rrdtool=$(command -v rrdtool)" "path_php_binary=$(command -v php
 	$L set_setting "$kv" >/dev/null
 done
 
-php_version=$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')
-cacti_version=$(q "SELECT cacti AS v FROM version" | jcell)
-if [ "$php_version" = 8.6 ] && [ "$cacti_version" = 1.2.31 ]; then
-	# This Cacti release tests binary mail attachments with file_exists(), which
-	# throws on PHP 8.6. Thold's text notifications still exercise delivery.
-	$L set_setting "thold_send_text_only=on" >/dev/null
-fi
-
-result INFO versions "thold $(sed -n 's/^version = //p' plugins/thold/INFO), maint $(sed -n 's/^version = //p' plugins/maint/INFO), Cacti $cacti_version"
+result INFO versions "thold $(sed -n 's/^version = //p' plugins/thold/INFO), maint $(sed -n 's/^version = //p' plugins/maint/INFO), Cacti $(q "SELECT cacti AS v FROM version" | jcell)"
 
 php $P/tests/bin/make-fixture-rrds.php /cacti/rra/smokeping Alert/gateway:300:20:normal Alert/stale:300:20:stale
 $L add_target "Alert/gateway:gateway.example:20:300" >/dev/null

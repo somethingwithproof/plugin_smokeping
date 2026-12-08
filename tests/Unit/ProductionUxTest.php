@@ -226,6 +226,12 @@ describe('TargetFilter, TargetRepository::filteredForPoller, and ViewPage filter
 	it('filters ViewPage rows by search, probe, and freshness state', function () {
 		$now = 1700001000;
 		$GLOBALS['__smokeping_db_assoc'] = static function (string $sql): array {
+			if (str_contains($sql, 'FROM plugin_smokeping_object AS o')) {
+				return [
+					['target_id' => 1, 'location' => '', 'local_graph_id' => 91],
+					['target_id' => 1, 'location' => '', 'local_graph_id' => 92],
+				];
+			}
 			if (str_contains($sql, 'plugin_smokeping_mapping')) {
 				return [
 					['id' => 1, 'poller_id' => 1, 'path' => 'Europe/paris', 'host' => 'paris.example', 'probe' => 'FPing', 'title' => 'Paris', 'step' => 300, 'pings' => 20, 'present' => 1, 'first_seen' => 1700000000, 'mapped_host_id' => 10],
@@ -259,6 +265,22 @@ describe('TargetFilter, TargetRepository::filteredForPoller, and ViewPage filter
 			->and($current[0]['age_seconds'])->toBe(50);
 
 		expect($page->rows([10 => 'Edge'], new TargetFilter('nomatch', '', 'all', 'all', 'all')))->toBe([]);
+
+		// Both targets share a Cacti host. The detail view may show only the selected target
+		// and may fall back to its summary when the viewer cannot see the smoke graph.
+		foreach ([[[91, 92], 91], [[92], 92], [[], null]] as [$permitted, $expected]) {
+			$GLOBALS['__smokeping_visible_graphs'] = array_map(static fn (int $id) => ['local_graph_id' => $id], $permitted);
+			ob_start();
+			$page->render([10 => 'Edge'], new TargetFilter(targetId: 1));
+			$detail = (string) ob_get_clean();
+			expect($detail)->toContain('target_id=1', '<optgroup label="Europe">')
+				->and(substr_count($detail, 'graph_image.php'))->toBe($expected === null ? 0 : 4);
+			if ($expected !== null) {
+				expect($detail)->toContain('graph_image.php?local_graph_id=' . $expected)
+					->and($detail)->not->toContain('graph_image.php?local_graph_id=' . ($expected === 91 ? 92 : 91));
+			}
+		}
+		unset($GLOBALS['__smokeping_visible_graphs']);
 
 		// Render ViewPage with host_id, pagination (page 2 of 2), and CSV export link.
 		ob_start();

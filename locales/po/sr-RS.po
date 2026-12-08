@@ -332,7 +332,7 @@ msgstr "Отпремљена датотека"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Само за отпремљену датотеку: SmokePing конфигурација величине највише 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Уређаји"
 
@@ -432,7 +432,7 @@ msgstr "Увоз"
 msgid "Section"
 msgstr "Секција"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Циљеви"
 
@@ -496,7 +496,7 @@ msgstr "Нема уређаја."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Збирни"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing администратор"
 msgid "SmokePing Health"
 msgstr "Исправност SmokePing-а"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Циљ још није сачуван."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Циљ шаље %d пингова по кругу. Smoke графикони постоје само за 10, 20 и 30; доступни су само збирни подаци."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Циљ шаље %d пингова по кругу. Smoke графикони постоје само за 5, 10, 20 и 30; доступни су само збирни подаци."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "уређај %d није могао бити додат у стабло"
 msgid "device %d under tree branch %s"
 msgstr "уређај %d под граном стабла %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Графикон %d није могуће додати под %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Ниједан одговарајући графикон није подешен."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Последњи сат за %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Место"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Циљ"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Историја главног сервера"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Сортирање није вратило ниједно одредиште."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Вредност"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Графикони"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "циљ још није сачуван"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "уређај %d је мапиран на нови циљ"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Графикон посматрача"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Медијана RTT-а (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Поређење посматрача"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Услов"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Свежина"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Историја (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Медијана"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Циљ"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Нема SmokePing циљева мапираних на уређаје које можете да прегледате."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "У одржавању"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Не"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Никада није забележено"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Медијана RTT-а посматрача за %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Историја кашњења за %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Одредиште"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Све"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Не"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Увоз/Извоз"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Немате дозволу за додавање SmokePing циљева."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Филтрирај мени"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Нема одговарајућих ставки у менију."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

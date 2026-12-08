@@ -332,7 +332,7 @@ msgstr "అప్‌లోడ్ చేసిన ఫైల్"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "అప్‌లోడ్ చేసిన ఫైల్ కోసం మాత్రమే: గరిష్టంగా 4 MiB గల SmokePing కాన్ఫిగరేషన్."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "పరికరాలు"
 
@@ -432,7 +432,7 @@ msgstr "దిగుమతి చేయండి"
 msgid "Section"
 msgstr "విభాగం"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "లక్ష్యాలు"
 
@@ -496,7 +496,7 @@ msgstr "పరికరం లేదు."
 msgid "Smoke"
 msgstr "స్మోక్"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "సారాంశం"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing నిర్వాహకుడు"
 msgid "SmokePing Health"
 msgstr "SmokePing ఆరోగ్యం"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "టార్గెట్ ఇంకా సేవ్ చేయబడలే
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "టార్గెట్ ప్రతి రౌండ్‌కు %d పింగ్‌లను పంపుతుంది. స్మోక్ గ్రాఫ్‌లు 10, 20, మరియు 30కి మాత్రమే ఉన్నాయి; దీనికి సారాంశ డేటా మాత్రమే ఉంది."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "టార్గెట్ ప్రతి రౌండ్‌కు %d పింగ్‌లను పంపుతుంది. స్మోక్ గ్రాఫ్‌లు 5, 10, 20, మరియు 30కి మాత్రమే ఉన్నాయి; దీనికి సారాంశ డేటా మాత్రమే ఉంది."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "పరికరం %d ట్రీకి జోడించబడలే�
 msgid "device %d under tree branch %s"
 msgstr "పరికరం %d (ట్రీ బ్రాంచ్ %s కింద)"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "గ్రాఫ్ %d ను %s కింద జోడించలేకపోయాం."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "సరిపోలే చార్ట్ ఏదీ కాన్ఫిగర్ చేయలేదు."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s కోసం గత గంట"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "స్థానం"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "లక్ష్యం"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "ప్రధాన సర్వర్ చరిత్ర"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "క్రమబద్ధీకరణలో లక్ష్యాలేవీ లభించలేదు."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "విలువ"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "చార్ట్‌లు"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "టార్గెట్ ఇంకా సేవ్ చేయబడలేదు"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "పరికరం %d కొత్త టార్గెట్‌కు మ్యాప్ చేయబడింది"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "పరిశీలకుడి గ్రాఫ్"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "మధ్యగత RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "పరిశీలకుల పోలిక"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "పరిస్థితి"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "తాజాదనం"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "చరిత్ర (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "మధ్యగతం"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "లక్ష్యం"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "మీరు చూడగల పరికరాలకు ఏ SmokePing టార్గెట్‌లు మ్యాప్ చేయబడలేదు."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "నిర్వహణలో ఉంది"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "కాదు"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "ఎప్పుడూ గమనించబడలేదు"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s కోసం పరిశీలకుల మధ్యగత RTT"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s కోసం జాప్య చరిత్ర (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "గమ్యం"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "అన్నీ"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "కాదు"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "దిగుమతి/ఎగుమతి"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "SmokePing టార్గెట్‌లను జోడించడానికి మీకు అనుమతి లేదు."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "మెనూను ఫిల్టర్ చేయండి"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "సరిపోలే మెను అంశాలు లేవు."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

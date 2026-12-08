@@ -332,7 +332,7 @@ msgstr "קובץ שהועלה"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "עבור קובץ שהועלה בלבד: תצורת SmokePing בגודל של לכל היותר 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "התקנים"
 
@@ -432,7 +432,7 @@ msgstr "ייבוא"
 msgid "Section"
 msgstr "מקטע"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "יעדים"
 
@@ -496,7 +496,7 @@ msgstr "אין התקן."
 msgid "Smoke"
 msgstr "עשן"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "סיכום"
 
@@ -842,7 +842,7 @@ msgstr "ניהול SmokePing"
 msgid "SmokePing Health"
 msgstr "תקינות SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "היעד עדיין לא נשמר."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "היעד שולח %d אותות ping בכל סבב. גרפי עשן קיימים רק עבור 10, 20 ו-30; קיימים לו נתוני סיכום בלבד."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "היעד שולח %d אותות ping בכל סבב. גרפי עשן קיימים רק עבור 5, 10, 20 ו-30; קיימים לו נתוני סיכום בלבד."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "לא ניתן היה להוסיף את התקן %d לעץ"
 msgid "device %d under tree branch %s"
 msgstr "התקן %d תחת ענף העץ %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "לא ניתן היה להוסיף את הגרף %d תחת %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "לא הוגדר תרשים מתאים."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "השעה האחרונה עבור %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "דירוג"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "יעד"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "היסטוריית השרת הראשי"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "המיון לא החזיר יעדים."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "ערך"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "תרשימים"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "היעד עדיין לא נשמר"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "התקן %d ממופה ליעד החדש"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "גרף נקודת המדידה"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "זמן הלוך ושוב חציוני (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "השוואת נקודות מדידה"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "מצב"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "עדכניות"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "היסטוריה (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "חציון"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "יעד"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "אין יעדי SmokePing הממופים להתקנים שבאפשרותך להציג."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "בתחזוקה"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "לא"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "מעולם לא נצפה"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "זמן הלוך ושוב חציוני מנקודות המדידה עבור %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "היסטוריית השהיה עבור %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "יעד"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "הכול"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "לא"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "ייבוא/ייצוא"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "אין לך הרשאה להוסיף יעדי SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "סינון התפריט"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "אין פריטים מתאימים בתפריט."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

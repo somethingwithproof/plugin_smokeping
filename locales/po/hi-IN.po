@@ -332,7 +332,7 @@ msgstr "अपलोड की गई फ़ाइल"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "केवल अपलोड की गई फ़ाइल के लिए: अधिकतम 4 MiB का SmokePing कॉन्फ़िगरेशन।"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "डिवाइस"
 
@@ -432,7 +432,7 @@ msgstr "आयात"
 msgid "Section"
 msgstr "खंड"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "लक्ष्य"
 
@@ -496,7 +496,7 @@ msgstr "कोई डिवाइस नहीं।"
 msgid "Smoke"
 msgstr "स्मोक"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "सारांश"
 
@@ -782,7 +782,7 @@ msgstr "%d RRD फ़ाइलें (कुल %d अपेक्षित म�
 msgid "Review the recorded observations below. Acknowledgments are personal to this session, expire when observations change, and never suppress alerts or change health."
 msgstr "नीचे दर्ज अवलोकनों की समीक्षा करें। पुष्टि केवल इस सत्र में आपके लिए है, अवलोकन बदलने पर समाप्त हो जाती है और कभी अलर्ट दबाती या स्वास्थ्य बदलती नहीं है।"
 
-#: lib/OperatorPage.php lib/Pages.php
+#: lib/OperatorPage.php lib/Pages.php smokeping.php
 msgid "SmokePing Operations"
 msgstr "SmokePing संचालन"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing प्रशासन"
 msgid "SmokePing Health"
 msgstr "SmokePing स्वास्थ्य"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "लक्ष्य अभी सहेजा नहीं गया।"
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "लक्ष्य हर दौर में %d पिंग भेजता है। स्मोक ग्राफ़ केवल 10, 20 और 30 के लिए हैं; इसके पास केवल सारांश डेटा है।"
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "लक्ष्य हर दौर में %d पिंग भेजता है। स्मोक ग्राफ़ केवल 5, 10, 20 और 30 के लिए हैं; इसके पास केवल सारांश डेटा है।"
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "डिवाइस %d ट्री में नहीं जोड़�
 msgid "device %d under tree branch %s"
 msgstr "डिवाइस %d, ट्री शाखा %s के नीचे"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "ग्राफ़ %d को %s के अंतर्गत नहीं जोड़ा जा सका।"
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "कोई मेल खाता चार्ट कॉन्फ़िगर नहीं किया गया है।"
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s के लिए पिछला घंटा"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "क्रम"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "लक्ष्य"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "मुख्य सर्वर का इतिहास"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "क्रमबद्ध करने पर कोई लक्ष्य नहीं मिला।"
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "मान"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "चार्ट"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "लक्ष्य अभी सहेजा नहीं गया"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "डिवाइस %d नए लक्ष्य से मैप है"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "प्रेक्षक का ग्राफ़"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "माध्यिका RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "प्रेक्षकों की तुलना"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "दशा"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "ताज़गी"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "इतिहास (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "मध्यिका"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "लक्ष्य"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "आप जिन डिवाइस को देख सकते हैं, उनसे कोई SmokePing लक्ष्य मैप नहीं है।"
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "रखरखाव में"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "नहीं"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "कभी अवलोकन नहीं हुआ"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s के लिए प्रेक्षकों की माध्यिका RTT"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s के लिए विलंबता का इतिहास (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "गंतव्य"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "सभी"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "नहीं"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "आयात/निर्यात"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "आपको SmokePing लक्ष्य जोड़ने की अनुमति नहीं है।"
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "मेन्यू फ़िल्टर करें"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "मेन्यू में कोई मेल खाता विकल्प नहीं है।"
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -332,7 +332,7 @@ msgstr "Fail Dimuat Naik"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Hanya untuk fail yang dimuat naik: konfigurasi SmokePing bersaiz maksimum 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Peranti"
 
@@ -432,7 +432,7 @@ msgstr "Import"
 msgid "Section"
 msgstr "Bahagian"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Sasaran"
 
@@ -496,7 +496,7 @@ msgstr "Tiada peranti."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Ringkasan"
 
@@ -842,7 +842,7 @@ msgstr "Pentadbir SmokePing"
 msgid "SmokePing Health"
 msgstr "Kesihatan SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Sasaran belum disimpan lagi."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Sasaran menghantar %d ping setiap pusingan. Graf smoke hanya wujud untuk 10, 20, dan 30; ia hanya mempunyai data ringkasan."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Sasaran menghantar %d ping setiap pusingan. Graf smoke hanya wujud untuk 5, 10, 20, dan 30; ia hanya mempunyai data ringkasan."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "peranti %d tidak dapat ditambahkan ke pepohon"
 msgid "device %d under tree branch %s"
 msgstr "peranti %d di bawah cabang pepohon %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Graf %d tidak dapat ditambah di bawah %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Tiada carta sepadan yang dikonfigurasikan."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Sejam terakhir untuk %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Kedudukan"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Sasaran"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Sejarah pelayan utama"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Pengisihan tidak mengembalikan sebarang sasaran."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Nilai"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Carta"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "sasaran belum disimpan lagi"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "peranti %d dipetakan ke sasaran baharu"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Graf pemerhati"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Median RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Perbandingan pemerhati"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Keadaan"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Kesegaran"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Sejarah (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Median"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Sasaran"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Tiada sasaran SmokePing yang dipetakan ke peranti yang boleh anda lihat."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Dalam penyelenggaraan"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Tidak"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Tidak pernah diperhatikan"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Median RTT pemerhati bagi %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Sejarah kependaman bagi %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Destinasi"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Semua"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Tidak"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Import/Eksport"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Anda tidak mempunyai kebenaran untuk menambah sasaran SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Tapis menu"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Tiada item menu yang sepadan."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

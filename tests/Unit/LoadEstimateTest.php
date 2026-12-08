@@ -56,9 +56,10 @@ it('counts the graph items the shipped templates create', function () {
 		}
 	}
 
-	foreach ([10, 20, 30] as $pings) {
-		expect($items['SmokePing Smoke (' . $pings . ' pings)'])->toBe($pings + LoadEstimate::SMOKE_ITEMS_BEYOND_PINGS)
-			->and(LoadEstimate::forTargets([smokeping_load_target('A/t', 300, $pings)])->graphItemRows)->toBe($pings + LoadEstimate::SMOKE_ITEMS_BEYOND_PINGS + LoadEstimate::SUMMARY_ITEMS);
+	foreach (\Somethingwithproof\Smokeping\TemplateInstaller::PINGS as $pings) {
+		$count = $pings === 5 ? 30 : $pings + LoadEstimate::SMOKE_ITEMS_BEYOND_PINGS;
+		expect($items['SmokePing Smoke (' . $pings . ' pings)'])->toBe($count)
+			->and(LoadEstimate::forTargets([smokeping_load_target('A/t', 300, $pings)])->graphItemRows)->toBe($count + LoadEstimate::SUMMARY_ITEMS);
 	}
 
 	expect($items['SmokePing Summary'])->toBe(LoadEstimate::SUMMARY_ITEMS);

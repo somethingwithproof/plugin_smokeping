@@ -332,7 +332,7 @@ msgstr "ატვირთული ფაილი"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "მხოლოდ ატვირთული ფაილისთვის: SmokePing კონფიგურაცია მაქსიმუმ 4 MiB ზომით."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "მოწყობილობები"
 
@@ -432,7 +432,7 @@ msgstr "იმპორტი"
 msgid "Section"
 msgstr "სექცია"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "სამიზნეები"
 
@@ -496,7 +496,7 @@ msgstr "მოწყობილობა არ არის."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "შემაჯამებელი"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing ადმინისტრატორი"
 msgid "SmokePing Health"
 msgstr "SmokePing გამართულობა"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "სამიზნე ჯერ არ შენახულა."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "სამიზნე თითო რაუნდში აგზავნის %d პინგს. Smoke გრაფიკები არსებობს მხოლოდ 10, 20 და 30-ისთვის; მას მხოლოდ შემაჯამებელი მონაცემები აქვს."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "სამიზნე თითო რაუნდში აგზავნის %d პინგს. Smoke გრაფიკები არსებობს მხოლოდ 5, 10, 20 და 30-ისთვის; მას მხოლოდ შემაჯამებელი მონაცემები აქვს."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "მოწყობილობა %d ვერ დაემატა ხ
 msgid "device %d under tree branch %s"
 msgstr "მოწყობილობა %d ხის ტოტის (%s) ქვეშ"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "გრაფიკი %d ვერ დაემატა %s-ის ქვეშ."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "შესაბამისი დიაგრამა კონფიგურირებული არ არის."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "ბოლო საათი %s-ისთვის"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "ადგილი"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "სამიზნე"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "მთავარი სერვერის ისტორია"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "დახარისხებამ სამიზნეები ვერ დააბრუნა."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "მნიშვნელობა"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "დიაგრამები"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "სამიზნე ჯერ არ შენახულა"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "მოწყობილობა %d მიბმულია ახალ სამიზნეზე"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "დამკვირვებლის გრაფიკი"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT-ის მედიანა (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "დამკვირვებლების შედარება"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "პირობა"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "აქტუალურობა"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "ისტორია (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "მედიანა"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "სამიზნე"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "თქვენთვის ხელმისაწვდომ მოწყობილობებზე SmokePing სამიზნეები მიბმული არ არის."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "ტექნიკურ მომსახურებაზეა"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "არა"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "არასდროს დაფიქსირებულა"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "დამკვირვებლების RTT-ის მედიანა %s-ისთვის"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "დაყოვნების ისტორია %s-ისთვის (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "დანიშნულება"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "ყველა"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "არა"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "იმპორტი/ექსპორტი"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "თქვენ არ გაქვთ SmokePing სამიზნეების დამატების უფლება."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "მენიუს გაფილტვრა"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "მენიუში შესაბამისი ელემენტები არ არის."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

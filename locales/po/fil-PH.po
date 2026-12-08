@@ -332,7 +332,7 @@ msgstr "Na-upload na File"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Para lamang sa isang na-upload na file: isang configuration ng SmokePing na hindi hihigit sa 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Mga Device"
 
@@ -432,7 +432,7 @@ msgstr "Mag-import"
 msgid "Section"
 msgstr "Seksyon"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Mga Target"
 
@@ -496,7 +496,7 @@ msgstr "Walang kagamitan."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Buod"
 
@@ -842,7 +842,7 @@ msgstr "Admin ng SmokePing"
 msgid "SmokePing Health"
 msgstr "Kalusugan ng SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Hindi pa na-save ang target."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Nagpapadala ang target ng %d ping bawat round. Mayroon lang mga smoke graph para sa 10, 20, at 30; mayroon lang itong data ng buod."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Nagpapadala ang target ng %d ping bawat round. Mayroon lang mga smoke graph para sa 5, 10, 20, at 30; mayroon lang itong data ng buod."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "hindi maidagdag ang kagamitan %d sa tree"
 msgid "device %d under tree branch %s"
 msgstr "kagamitan %d sa ilalim ng sangay ng tree na %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Hindi maidagdag ang graph %d sa ilalim ng %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Walang nakatakdang katugmang tsart."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Nakaraang oras para sa %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Ranggo"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Target"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Kasaysayan ng pangunahing server"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Walang target na ibinalik matapos ang pag-uuri."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Halaga"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Mga tsart"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "hindi pa na-save ang target"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "nakamapa ang kagamitan %d sa bagong target"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Graph ng tagamasid"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Median na RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Paghahambing ng mga tagamasid"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Kondisyon"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Pagiging Bago"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Kasaysayan (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Median"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Target"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Walang mga target ng SmokePing na nakamapa sa mga kagamitang maaari mong tingnan."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Nasa pagpapanatili"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Hindi"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Hindi kailanman naobserbahan"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Median na RTT ng mga tagamasid para sa %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Kasaysayan ng latency para sa %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Destinasyon"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Lahat"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Hindi"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Pag-import/Pag-export"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Wala kang pahintulot na magdagdag ng mga target ng SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Salain ang menu"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Walang tugmang item sa menu."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

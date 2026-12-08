@@ -332,7 +332,7 @@ msgstr "Uppladdad fil"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Endast för en uppladdad fil: en SmokePing-konfiguration på högst 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Enheter"
 
@@ -432,7 +432,7 @@ msgstr "Importera"
 msgid "Section"
 msgstr "Avsnitt"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Mål"
 
@@ -496,7 +496,7 @@ msgstr "Ingen enhet."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Sammanfattning"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing-administratör"
 msgid "SmokePing Health"
 msgstr "SmokePing-hälsa"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Målet har inte sparats ännu."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Målet skickar %d ping per omgång. Rökdiagram finns endast för 10, 20 och 30; det har endast sammanfattningsdata."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Målet skickar %d ping per omgång. Rökdiagram finns endast för 5, 10, 20 och 30; det har endast sammanfattningsdata."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "enhet %d kunde inte läggas till i trädet"
 msgid "device %d under tree branch %s"
 msgstr "enhet %d under trädgren %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Graf %d kunde inte läggas till under %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Inget matchande diagram är konfigurerat."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Senaste timmen för %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Placering"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Mål"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Huvudserverns historik"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Sorteringen gav inga mål."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Värde"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Diagram"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "målet har inte sparats ännu"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "enhet %d är mappad till det nya målet"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Observatörens graf"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Median-RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Jämförelse av observatörer"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Tillstånd"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Aktualitet"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Historik (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Median"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Mål"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Inga SmokePing-mål är mappade till enheter som du kan visa."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "I underhåll"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Nej"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Aldrig observerad"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Observatörernas median-RTT för %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Latenshistorik för %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Destination"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Alla"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Nej"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Import/Export"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Du har inte behörighet att lägga till SmokePing-mål."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Filtrera menyn"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Inga matchande menyalternativ."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

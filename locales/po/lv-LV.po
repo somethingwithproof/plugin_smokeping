@@ -332,7 +332,7 @@ msgstr "Augšupielādētais fails"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Tikai augšupielādētam failam: SmokePing konfigurācija, ne lielāka par 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Ierīces"
 
@@ -432,7 +432,7 @@ msgstr "Importēt"
 msgid "Section"
 msgstr "Sadaļa"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Mērķi"
 
@@ -496,7 +496,7 @@ msgstr "Nav ierīces."
 msgid "Smoke"
 msgstr "Dūmu"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Kopsavilkums"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing administrators"
 msgid "SmokePing Health"
 msgstr "SmokePing darbspēja"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Mērķis vēl nav saglabāts."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Mērķis sūta %d ping pieprasījumus vienā ciklā. Dūmu grafiki pastāv tikai 10, 20 un 30 pieprasījumiem; tam ir tikai kopsavilkuma dati."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Mērķis sūta %d ping pieprasījumus vienā ciklā. Dūmu grafiki pastāv tikai 5, 10, 20 un 30 pieprasījumiem; tam ir tikai kopsavilkuma dati."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "ierīci %d nevarēja pievienot kokam"
 msgid "device %d under tree branch %s"
 msgstr "ierīce %d zem koka zara %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Grafiku %d neizdevās pievienot zem %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Nav konfigurēta neviena atbilstoša diagramma."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Pēdējā stunda mērķim %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Vieta"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Mērķis"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Galvenā servera vēsture"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Kārtošana neatgrieza nevienu mērķi."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Vērtība"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Diagrammas"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "mērķis vēl nav saglabāts"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "ierīce %d ir sasaistīta ar jauno mērķi"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Novērotāja grafiks"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT mediāna (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Novērotāju salīdzinājums"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Stāvoklis"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Aktualitāte"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Vēsture (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Mediāna"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Mērķis"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Neviens SmokePing mērķis nav sasaistīts ar ierīcēm, kuras varat skatīt."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Apkopē"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Nē"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Nekad nav novērots"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Novērotāju RTT mediāna mērķim %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Aiztures vēsture mērķim %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Galamērķis"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Visi"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Nē"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Imports/eksports"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Jums nav atļaujas pievienot SmokePing mērķus."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Filtrēt izvēlni"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Nav atbilstošu izvēlnes vienumu."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

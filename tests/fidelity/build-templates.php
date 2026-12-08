@@ -222,7 +222,7 @@ $exports = array();
 
 // The second pass builds the variant with SmokePing 2.7's loss colors
 // (LossColors). It draws the same data template as the first.
-foreach (array(10, 20, 30) as $pings) {
+foreach (array(5, 10, 20, 30) as $pings) {
 foreach (array(false, true) as $legacy) {
 	$suffix = $legacy ? ' (2.7 loss colors)' : '';
 	$half = intdiv($pings, 2);

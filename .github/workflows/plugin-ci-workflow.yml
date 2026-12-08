@@ -582,6 +582,12 @@ jobs:
         npm --prefix "$RUNNER_TEMP/pw" install --no-save @playwright/test@1.52.0
         "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
 
+    - name: Exercise virtual chart nodes in Cacti's jsTree
+      run: |
+        PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/@playwright/test" \
+        CACTI_PATH="$GITHUB_WORKSPACE/cacti" \
+          node cacti/plugins/smokeping/tests/a11y/graph-tree-browser.mjs
+
     - name: Initialize Cacti and SmokePing fixtures
       run: |
         set -euo pipefail

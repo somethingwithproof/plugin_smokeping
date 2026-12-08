@@ -31,11 +31,20 @@ smokeping_boot();
 $view     = \Somethingwithproof\Smokeping\Pages::VIEW;
 $admin    = \Somethingwithproof\Smokeping\Pages::ADMIN[0];
 $operator = 'smokeping_operator.php';
-api_plugin_load_realms();
+// A new HTTP request starts with fresh core page-to-realm mappings.
+$loadRealms = static function (): void {
+	global $user_auth_realm_filenames;
+
+	foreach (\Somethingwithproof\Smokeping\Pages::files() as $file) {
+		unset($user_auth_realm_filenames[$file]);
+	}
+
+	api_plugin_load_realms();
+};
+$loadRealms();
 $old = [$view => $user_auth_realm_filenames[$view], $admin => $user_auth_realm_filenames[$admin]];
 // Emulate an installed two-realm release without modifying the existing IDs.
 $operatorId = $user_auth_realm_filenames[$operator];
-unset($user_auth_realm_filenames[$operator]);
 db_execute_prepared('DELETE FROM user_auth_realm WHERE realm_id = ?', [$operatorId]);
 db_execute_prepared('DELETE FROM plugin_realms WHERE id = ?', [$operatorId - 100]);
 db_execute("DELETE FROM plugin_hooks WHERE name = 'smokeping' AND hook = 'auth_alternate_realms'");
@@ -44,7 +53,7 @@ $user = (int) db_fetch_insert_id();
 db_execute_prepared('INSERT INTO user_auth_realm (user_id, realm_id) VALUES (?, ?)', [$user, $old[$view]]);
 $_SESSION = ['sess_user_id' => $user];
 plugin_smokeping_upgrade();
-api_plugin_load_realms();
+$loadRealms();
 $result = [
 	'ids_preserved' => $old === [$view => $user_auth_realm_filenames[$view], $admin => $user_auth_realm_filenames[$admin]],
 	'viewer_grants' => array_map('intval', array_column(db_fetch_assoc_prepared('SELECT realm_id FROM user_auth_realm WHERE user_id = ?', [$user]), 'realm_id')),
@@ -52,16 +61,7 @@ $result = [
 	'hook_enabled'  => (int) db_fetch_cell("SELECT status FROM plugin_hooks WHERE name = 'smokeping' AND hook = 'auth_alternate_realms'"),
 ];
 $realms = [$view => $user_auth_realm_filenames[$view], $operator => $user_auth_realm_filenames[$operator], $admin => $user_auth_realm_filenames[$admin]];
-// The role hook remaps page names for the current user. Each simulated request
-// starts with the registered mappings that a fresh Cacti bootstrap would load.
-$registered = $user_auth_realm_filenames;
-$loadRealms = static function () use ($registered): void {
-	global $user_auth_realm_filenames;
-
-	$user_auth_realm_filenames = $registered;
-	api_plugin_load_realms();
-};
-$check = static function () use ($user, $view, $operator, $admin, $loadRealms): array {
+$check  = static function () use ($user, $view, $operator, $admin, $loadRealms): array {
 	$_SESSION = ['sess_user_id' => $user];
 	$loadRealms();
 	smokeping_auth_alternate_realms();

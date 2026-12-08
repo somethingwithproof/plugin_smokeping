@@ -88,6 +88,7 @@ final class SmokepingImportPlanner {
 		$branches    = [];
 		$leaves      = [];
 		$work        = [];
+		$menuLabels  = $options->mirrorsTree() ? self::treeLabels($inventory) : [];
 
 		foreach ($groups as $key => $targets) {
 			$device = self::device((string) $key, $targets, $options, $state);
@@ -127,8 +128,9 @@ final class SmokepingImportPlanner {
 					$parts  = explode('/', $target->path->value);
 					$branch = implode('/', array_slice($parts, 0, -1));
 
-					for ($i = 1; $i < count($parts); $i++) {
-						$branches[implode('/', array_slice($parts, 0, $i))] = true;
+					for ($i = 1; $i <= count($parts); $i++) {
+						$path = implode('/', array_slice($parts, 0, $i));
+						$branches[$path] = $menuLabels[$path] ?? $parts[$i - 1];
 					}
 
 					$leaves[$branch . "\0" . $device['key']] = ['branch' => $branch, 'device' => $device['key']];
@@ -136,11 +138,52 @@ final class SmokepingImportPlanner {
 			}
 		}
 
-		$branches = array_map('strval', array_keys($branches));
-		sort($branches, SORT_STRING);
+		$branches = array_intersect_key($menuLabels, $branches);
 		ksort($leaves, SORT_STRING);
 
 		return new SmokepingImportPlan($digest, $options, $sections, $selected, $devices, $graphs, $summaryOnly, $branches, array_values($leaves), $errors, $notes, LoadEstimate::forTargets($work));
+	}
+
+	/**
+	 * Cacti identifies a header by parent and title. Where siblings share a
+	 * label, use their unique configuration names, including on partial imports.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function treeLabels(Inventory $inventory): array {
+		$labels = $inventory->menuLabels;
+		foreach ($inventory->targets as $target) {
+			$path = '';
+			foreach (explode('/', $target->path->value) as $part) {
+				$path = $path === '' ? $part : $path . '/' . $part;
+				$labels[$path] ??= $path === $target->path->value && $target->menu !== '' ? $target->menu : $part;
+			}
+		}
+
+		return self::distinctTreeLabels($labels);
+	}
+
+	/**
+	 * @param array<string, string> $labels
+	 * @return array<string, string>
+	 */
+	public static function distinctTreeLabels(array $labels): array {
+		$siblings = [];
+		foreach ($labels as $path => $label) {
+			$path = (string) $path;
+			$labels[$path] = mb_substr($label, 0, 255);
+			$siblings[dirname($path)][$path] = $labels[$path];
+		}
+
+		foreach ($siblings as $group) {
+			if (count(array_unique($group, SORT_STRING)) !== count($group)) {
+				foreach ($group as $path => $label) {
+					$labels[$path] = basename((string) $path);
+				}
+			}
+		}
+
+		return $labels;
 	}
 
 	/**
@@ -148,7 +191,7 @@ final class SmokepingImportPlanner {
 	 */
 	public static function smokeRefusal(Target $target, SmokepingImportState $state): ?string {
 		if (!in_array($target->pings, TemplateInstaller::PINGS, true)) {
-			return sprintf('it sends %d pings per round; smoke graphs exist for 10, 20, and 30', $target->pings);
+			return sprintf('it sends %d pings per round; smoke graphs exist for 5, 10, 20, and 30', $target->pings);
 		}
 
 		if ($state->rrdProxy) {

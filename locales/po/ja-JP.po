@@ -331,7 +331,7 @@ msgstr "アップロードファイル"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "アップロードしたファイル専用です。最大 4 MiB の SmokePing 構成。"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "デバイス"
 
@@ -431,7 +431,7 @@ msgstr "インポート"
 msgid "Section"
 msgstr "セクション"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "ターゲット"
 
@@ -495,7 +495,7 @@ msgstr "デバイスはありません。"
 msgid "Smoke"
 msgstr "スモーク"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "概要"
 
@@ -781,7 +781,7 @@ msgstr "想定される %d 個の RRD ファイルのうち %d 個がマウン�
 msgid "Review the recorded observations below. Acknowledgments are personal to this session, expire when observations change, and never suppress alerts or change health."
 msgstr "以下に記録された観測結果を確認してください。確認済みの記録はこのセッションの自分だけに適用され、観測結果が変わると失効します。アラートの抑制や健全性の変更は行いません。"
 
-#: lib/OperatorPage.php lib/Pages.php
+#: lib/OperatorPage.php lib/Pages.php smokeping.php
 msgid "SmokePing Operations"
 msgstr "SmokePing 運用"
 
@@ -841,7 +841,7 @@ msgstr "SmokePing 管理"
 msgid "SmokePing Health"
 msgstr "SmokePing ヘルス"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -969,8 +969,8 @@ msgstr "ターゲットはまだ保存されていません。"
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "ターゲットは 1 ラウンドあたり %d 回の ping を送信します。スモークグラフは 10、20、30 の場合のみ存在するため、このターゲットには概要データのみがあります。"
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "ターゲットは 1 ラウンドあたり %d 回の ping を送信します。スモークグラフは 5、10、20、30 の場合のみ存在するため、このターゲットには概要データのみがあります。"
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1094,6 +1094,44 @@ msgstr "デバイス %d をツリーに追加できませんでした"
 msgid "device %d under tree branch %s"
 msgstr "デバイス %d(ツリーブランチ %s の下)"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "グラフ %d を %s の配下に追加できませんでした。"
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "一致するチャートが設定されていません。"
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s の直近 1 時間"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "順位"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "ターゲット"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "マスターの履歴"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "並べ替えの結果、対象が見つかりませんでした。"
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "値"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "チャート"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "ターゲットはまだ保存されていません"
@@ -1184,12 +1222,30 @@ msgid "device %d is mapped to the new target"
 msgstr "デバイス %d は新しいターゲットにマッピングされました"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "観測地点のグラフ"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT 中央値 (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "観測地点の比較"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "状況"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "鮮度"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "履歴 (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1208,10 +1264,6 @@ msgid "Median"
 msgstr "中央値"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "ターゲット"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "表示可能なデバイスにマッピングされている SmokePing ターゲットはありません。"
 
@@ -1220,12 +1272,30 @@ msgid "In maintenance"
 msgstr "メンテナンス中"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "いいえ"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "未観測"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s への観測地点別 RTT 中央値"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s の遅延履歴 (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "宛先"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "すべて"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "いいえ"
 
 #: setup.php
 #, php-format
@@ -1261,6 +1331,14 @@ msgstr "インポート/エクスポート"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "SmokePing ターゲットを追加する権限がありません。"
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "メニューを絞り込む"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "一致するメニュー項目がありません。"
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

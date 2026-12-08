@@ -332,7 +332,7 @@ msgstr "अपलोड केलेली फाइल"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "फक्त अपलोड केलेल्या फाइलसाठी: कमाल 4 MiB चे SmokePing कॉन्फिगरेशन."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "डिव्हाइसेस"
 
@@ -432,7 +432,7 @@ msgstr "आयात करा"
 msgid "Section"
 msgstr "विभाग"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "लक्ष्ये"
 
@@ -496,7 +496,7 @@ msgstr "कोणतेही डिव्हाइस नाही."
 msgid "Smoke"
 msgstr "स्मोक"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "सारांश"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing प्रशासक"
 msgid "SmokePing Health"
 msgstr "SmokePing आरोग्य"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "लक्ष्य अद्याप जतन केलेले न�
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "लक्ष्य प्रति फेरी %d पिंग पाठवते. स्मोक आलेख फक्त 10, 20 आणि 30 साठीच उपलब्ध आहेत; यामध्ये केवळ सारांश डेटा आहे."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "लक्ष्य प्रति फेरी %d पिंग पाठवते. स्मोक आलेख फक्त 5, 10, 20 आणि 30 साठीच उपलब्ध आहेत; यामध्ये केवळ सारांश डेटा आहे."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "डिव्हाइस %d ट्रीमध्ये जोडता 
 msgid "device %d under tree branch %s"
 msgstr "डिव्हाइस %d, ट्री शाखा %s अंतर्गत"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "आलेख %d हा %s अंतर्गत जोडता आला नाही."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "जुळणारा कोणताही तक्ता कॉन्फिगर केलेला नाही."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s साठी मागील तास"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "क्रमांक"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "लक्ष्य"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "मुख्य सर्व्हरचा इतिहास"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "क्रमवारीत कोणतेही लक्ष्य मिळाले नाही."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "मूल्य"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "तक्ते"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "लक्ष्य अद्याप जतन केलेले नाही"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "डिव्हाइस %d नवीन लक्ष्याशी मॅप केलेले आहे"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "निरीक्षकाचा आलेख"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT चा मध्यक (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "निरीक्षकांची तुलना"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "स्थिती"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "अद्ययावतपणा"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "इतिहास (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "मध्यक"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "लक्ष्य"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "तुम्ही पाहू शकता अशा डिव्हाइसशी कोणतेही SmokePing लक्ष्य मॅप केलेले नाहीत."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "देखभालीमध्ये"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "नाही"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "कधीही आढळले नाही"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s साठी निरीक्षकांचा मध्यक RTT"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s साठी विलंबाचा इतिहास (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "गंतव्य"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "सर्व"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "नाही"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "आयात/निर्यात"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "तुम्हाला SmokePing लक्ष्ये जोडण्याची परवानगी नाही."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "मेनू फिल्टर करा"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "मेनूमध्ये जुळणारा कोणताही पर्याय नाही."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

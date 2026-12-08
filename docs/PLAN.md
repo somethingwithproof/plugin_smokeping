@@ -229,7 +229,7 @@ Each SmokePing target and location becomes ordinary Cacti objects created throug
 | Summary data source | "SmokePing Summary" data template using the script server input | Polled; reaches Thold through `poller_output` |
 | Graphs | "SmokePing Smoke (N pings)" and "SmokePing Summary" graph templates | Placed in graph trees and protected by graph permissions like any Cacti graph |
 
-Templates ship as Cacti template XML in the plugin and are imported with `import_xml_data()` at install and upgrade, matched by template hash so re-imports update rather than duplicate. Because `pings` is fixed per RRD and each `pingN` is a separate data source, there is one smoke template per supported `pings` value. The default set covers 10, 20, and 30; milestone 1 checks which values the supported distributions' default configs use.
+Templates ship as Cacti template XML in the plugin and are imported with `import_xml_data()` at install and upgrade, matched by template hash so re-imports update rather than duplicate. Because `pings` is fixed per RRD and each `pingN` is a separate data source, there is one smoke template per supported `pings` value. The default set covers 5, 10, 20, and 30; milestone 1 checks which values the supported distributions' default configs use.
 
 Devices created by the plugin appear in device lists and in plugins such as monitor and Thold. They carry the "SmokePing Target" template so operators can filter them.
 

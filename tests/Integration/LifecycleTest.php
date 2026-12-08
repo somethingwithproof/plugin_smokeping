@@ -29,7 +29,7 @@ const SMOKEPING_TABLES = [
 	'plugin_smokeping_target',
 ];
 
-const SMOKEPING_HOOKS = ['abilities_register', 'api_device_save', 'api_register_resources', 'auth_alternate_realms', 'casc_register_providers', 'config_arrays', 'config_settings', 'data_source_remove', 'device_action_array', 'device_action_execute', 'device_action_prepare', 'device_remove', 'doctor_register_checks', 'doctor_register_debug_info', 'draw_navigation_text', 'graph_buttons', 'graph_buttons_thumbnails', 'poller_bottom', 'poller_finishing', 'poller_top', 'replicate_out', 'top_graph_header_tabs', 'top_header_tabs'];
+const SMOKEPING_HOOKS = ['abilities_register', 'api_device_save', 'api_register_resources', 'auth_alternate_realms', 'casc_register_providers', 'config_arrays', 'config_settings', 'data_source_remove', 'device_action_array', 'device_action_execute', 'device_action_prepare', 'device_remove', 'doctor_register_checks', 'doctor_register_debug_info', 'draw_navigation_text', 'graph_buttons', 'graph_buttons_thumbnails', 'poller_bottom', 'poller_finishing', 'poller_top', 'replicate_out', 'top_graph_header_tabs', 'top_graph_jquery_function', 'top_header_tabs'];
 
 beforeEach(function () {
 	lifecycle('reset');
@@ -116,14 +116,14 @@ it('imports the templates once, and install, upgrade, and re-import leave one co
 
 	$first = lifecycle('install');
 
-	// One device template; a graph and a data template for each of 10, 20, and 30 pings.
+	// One device template; a graph and a data template for each of 5, 10, 20, and 30 pings.
 	// The device template lists no graph template: Cacti would create a graph
 	// with no data source for each one on every new SmokePing device.
 	expect($first['templates']['host'])->toBe(1)
-		->and($first['templates']['graph'])->toBe(6)
-		->and($first['templates']['data'])->toBe(3)
+		->and($first['templates']['graph'])->toBe(8)
+		->and($first['templates']['data'])->toBe(4)
 		->and($first['templates']['linked'])->toBe(0)
-		->and($first['templates']['version'])->toEqual('4');
+		->and($first['templates']['version'])->toEqual('5');
 
 	// An upgrade removes the links an earlier template file left.
 	lifecycle('link_templates');
@@ -188,7 +188,7 @@ it('keeps the imported templates through uninstall and restores them when an ope
 	$installed = lifecycle('install');
 	$after     = lifecycle('uninstall');
 
-	expect($after['templates']['graph'])->toBe(6);
+	expect($after['templates']['graph'])->toBe(8);
 
 	lifecycle('remove_templates');
 	$state = lifecycle('install');

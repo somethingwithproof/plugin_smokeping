@@ -31,7 +31,7 @@ final readonly class SmokepingImportPlan {
 	 * @param list<array{key: string, hostname: string, description: string, action: string, host_id: int, targets: list<string>, reason: string}> $devices
 	 * @param list<array{path: string, location: string, kind: string, exists: bool}> $graphs
 	 * @param array<string, string> $summaryOnly target path => why it gets no smoke graph
-	 * @param list<string> $branches graph tree branches, parents first
+	 * @param array<string, string> $branches section and target paths mapped to their tree labels, parents first
 	 * @param list<array{branch: string, device: string}> $leaves device leaves by branch ('' is the tree's root)
 	 * @param list<string> $errors problems that block the import
 	 * @param list<string> $notes
@@ -168,8 +168,8 @@ final readonly class SmokepingImportPlan {
 		if ($this->options->mirrorsTree()) {
 			$tree = $this->options->treeId > 0 ? sprintf('tree %d', $this->options->treeId) : sprintf('tree "%s"', $this->options->treeName);
 
-			foreach ($this->branches as $branch) {
-				$lines[] = sprintf('%s: branch %s', $tree, $branch);
+			foreach ($this->branches as $branch => $label) {
+				$lines[] = sprintf('%s: branch %s (%s)', $tree, $branch, $label);
 			}
 
 			foreach ($this->leaves as $leaf) {

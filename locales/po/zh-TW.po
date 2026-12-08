@@ -332,7 +332,7 @@ msgstr "上傳的檔案"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "僅適用於上傳的檔案：最大 4 MiB 的 SmokePing 設定。"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "裝置"
 
@@ -432,7 +432,7 @@ msgstr "匯入"
 msgid "Section"
 msgstr "區段"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "目標"
 
@@ -496,7 +496,7 @@ msgstr "無裝置。"
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "摘要"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing 管理"
 msgid "SmokePing Health"
 msgstr "SmokePing 健康狀態"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "尚未儲存該目標。"
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "該目標每輪傳送 %d 次 ping。Smoke 圖表僅支援 10、20 與 30；目前僅有摘要資料。"
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "該目標每輪傳送 %d 次 ping。Smoke 圖表僅支援 5、10、20 與 30；目前僅有摘要資料。"
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "無法將裝置 %d 新增至圖樹"
 msgid "device %d under tree branch %s"
 msgstr "裝置 %d（位於圖樹分支 %s 下）"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "無法將圖表 %d 新增至 %s 下方。"
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "未設定相符的圖表。"
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s 最近一小時"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "排名"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "目標"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "主節點歷史記錄"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "排序後找不到目標。"
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "值"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "圖表"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "尚未儲存該目標"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "裝置 %d 已對應至新目標"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "觀測點圖表"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT 中位數（%s）"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "觀測點比較"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "狀況"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "時效性"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "歷史記錄（%s）"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "中位數"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "目標"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "沒有 SmokePing 目標對應至您可檢視的裝置。"
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "維護中"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "否"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "從未觀測"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "各觀測點到 %s 的 RTT 中位數"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s 的延遲歷史記錄（%s）"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "目的地"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "全部"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "否"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "匯入/匯出"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "您沒有新增 SmokePing 目標的權限。"
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "篩選選單"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "沒有相符的選單項目。"
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -332,7 +332,7 @@ msgstr "Dosiye yoherejwe"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Kuri dosiye yoherejwe gusa: igenamiterere rya SmokePing ritarengeje MiB 4."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Ibikoresho"
 
@@ -432,7 +432,7 @@ msgstr "Injiza"
 msgid "Section"
 msgstr "Igice"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Intego"
 
@@ -496,7 +496,7 @@ msgstr "Nta gikoresho."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Incamake"
 
@@ -842,7 +842,7 @@ msgstr "Umuyobozi wa SmokePing"
 msgid "SmokePing Health"
 msgstr "Ubuzima bwa SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Intego ntabwo irabikwa."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Intego yohereza %d pings ku nshuro imwe. Ibishushanyo bya smoke bibaho gusa kuri 10, 20, na 30; ifite amakuru y'incamake gusa."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Intego yohereza %d pings ku nshuro imwe. Ibishushanyo bya smoke bibaho gusa kuri 5, 10, 20, na 30; ifite amakuru y'incamake gusa."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "igikoresho %d nticyashoboye kongerwa mu giti"
 msgid "device %d under tree branch %s"
 msgstr "igikoresho %d munsi y'ishami ry'igiti %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Igishushanyo %d nticyashoboye kongerwa munsi ya %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Nta gishushanyo gihuye cyashyizweho."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Isaha ishize ya %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Umwanya"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Intego"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Amateka ya seriveri nkuru"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Porogaramu itondeka nta ntego yagaruye."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Agaciro"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Ibishushanyo"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "intego ntabwo irabikwa"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "igikoresho %d gihujwe n'intego nshya"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Igishushanyo cy'indorerezi"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Agaciro ko hagati ka RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Kugereranya indorerezi"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Imiterere"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Ubushyashya bw'amakuru"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Amateka (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Agaciro ko hagati"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Intego"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Nta ntego za SmokePing zihujwe n'ibikoresho ushobora kureba."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Mu kubungabunga"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Oya"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Ntibiragaragara na rimwe"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "Agaciro ko hagati ka RTT kuri buri ndorerezi kuri %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Amateka y'ubukererwe kuri %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Aho bigana"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Byose"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Oya"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Kwinjiza/Kohereza"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Nta burenganzira ufite bwo kongeramo intego za SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Yungurura ibiri muri menu"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Nta mahitamo ari muri menu ahuye n’ibyashakishijwe."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

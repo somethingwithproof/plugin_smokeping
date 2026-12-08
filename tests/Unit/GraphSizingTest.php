@@ -168,3 +168,18 @@ describe('SmokeProvisioner::title', function () {
 			->toBe('Europe/paris - SmokePing Summary (oslo)');
 	});
 });
+
+it('reaps a stalled rrdtool child after the response timeout', function () {
+	$program = tempnam(sys_get_temp_dir(), 'smokeping-reader-');
+	try {
+		file_put_contents($program, '#!' . PHP_BINARY . "\n<?php fgets(STDIN); sleep(12);");
+		chmod($program, 0700);
+		$reader = new \Somethingwithproof\Smokeping\RrdtoolProcess($program, 1);
+		$start = hrtime(true);
+		expect(fn () => $reader->lastUpdate(__FILE__))->toThrow(RuntimeException::class, 'rrdtool did not answer in time');
+		expect((hrtime(true) - $start) / 1e9)->toBeLessThan(8);
+		$reader->close();
+	} finally {
+		unlink($program);
+	}
+});

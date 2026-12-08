@@ -190,11 +190,16 @@ function plugin_smokeping_upgrade(bool $retryTemplates = false): bool {
 		return false;
 	}
 
-	$info      = plugin_smokeping_version();
+	$info = plugin_smokeping_version();
+
+	if (($info['version'] ?? '') === '' || ($info['author'] ?? '') === '' || ($info['homepage'] ?? '') === '') {
+		return false;
+	}
+
 	$schema    = new \Somethingwithproof\Smokeping\Schema(false);
 	$templates = new \Somethingwithproof\Smokeping\TemplateInstaller(__DIR__ . '/templates/smokeping-templates.xml', $config['library_path'], new \Somethingwithproof\Smokeping\CactiObjectRepository(false));
 
-	$pluginVersion = $info['version'] ?? '';
+	$pluginVersion = $info['version'];
 	$retry         = $retryTemplates || $templates->mayRetry($pluginVersion);
 
 	if ($schema->isCurrent() && $schema->recordedPluginVersion() === $pluginVersion && $schema->hooksRegistered() && ($templates->isCurrent() || !$retry)) {
@@ -214,7 +219,7 @@ function plugin_smokeping_upgrade(bool $retryTemplates = false): bool {
 		$templates->install($pluginVersion);
 	}
 
-	$schema->recordPluginVersion($pluginVersion, $info['author'] ?? '', $info['homepage'] ?? '');
+	$schema->recordPluginVersion($pluginVersion, $info['author'], $info['homepage']);
 
 	return true;
 }

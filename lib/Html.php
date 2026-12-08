@@ -61,8 +61,8 @@ final class Html {
 	 *
 	 * @param array<string, int|string> $query
 	 */
-	public static function link(string $file, array $query, string $text): RawHtml {
-		return new RawHtml('<a class="linkEditMain" href="' . html_escape($file . '?' . http_build_query($query)) . '">' . html_escape($text) . '</a>');
+	public static function link(string $file, array $query, string $text, bool $current = false): RawHtml {
+		return new RawHtml('<a class="linkEditMain" href="' . html_escape($file . '?' . http_build_query($query)) . '"' . ($current ? ' aria-current="page"' : '') . '>' . html_escape($text) . '</a>');
 	}
 
 	/**

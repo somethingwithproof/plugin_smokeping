@@ -128,7 +128,7 @@ describe('Schema::migrate to versions 5 and 6', function () {
 		$GLOBALS['__operator_registered_realms'] = [];
 		$GLOBALS['__smokeping_db_exec']          = [];
 		$GLOBALS['__smokeping_db_fail']          = null;
-		$GLOBALS['__smokeping_options']          = ['smokeping_templates_version' => '4'];
+		$GLOBALS['__smokeping_options']          = ['smokeping_templates_version' => (string) \Somethingwithproof\Smokeping\TemplateInstaller::VERSION];
 		$GLOBALS['__smokeping_db_cell']          = static function (string $sql, array $params) use (
 			&$recordedSchema,
 			&$recordedPluginVersion,

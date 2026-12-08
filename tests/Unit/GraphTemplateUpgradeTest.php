@@ -208,7 +208,7 @@ describe('SmokeProvisioner::restyleDue', function () {
 		$query  = array_values(array_filter($GLOBALS['__smokeping_db_queries'], fn (array $q) => str_contains($q['sql'], 'graph_template_id IN')))[0];
 
 		expect($counts)->toBe(['restyled' => 2, 'failed' => 0, 'last' => 9])
-			->and($query['params'])->toBe([10, 20, 30, 'active', 'archived', 0])
+			->and($query['params'])->toBe([5, 10, 20, 30, 'active', 'archived', 0])
 			->and($GLOBALS['__gtu_changed'])->toBe([[4, 120, true], [9, 110, true]])
 			->and(gtu_writes('SET template_version'))->toBe([])
 			->and($GLOBALS['__gtu_titles'])->toBe([4, 9]);

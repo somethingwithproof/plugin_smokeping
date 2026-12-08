@@ -71,6 +71,78 @@ final class ObjectRepository {
 	}
 
 	/**
+	 * Graphs for the visible page, keyed by target and observer. Prefer raw
+	 * history, falling back to a summary when the user can only see that graph.
+	 *
+	 * @param list<int> $targetIds
+	 * @return array<int, array<string, int>>
+	 */
+	public function visibleHistory(array $targetIds): array {
+		if ($targetIds === []) {
+			return [];
+		}
+
+		$slots = implode(', ', array_fill(0, count($targetIds), '?'));
+		$rows = Row::rows(db_fetch_assoc_prepared("SELECT o.target_id, o.location, o.local_graph_id
+			FROM plugin_smokeping_object AS o
+			INNER JOIN plugin_smokeping_mapping AS m ON m.target_id=o.target_id AND m.host_id=o.host_id
+			INNER JOIN graph_local AS gl ON gl.id=o.local_graph_id AND gl.host_id=m.host_id
+			WHERE o.target_id IN ($slots) AND o.state IN (?, ?)
+			ORDER BY o.state = ? DESC", array_merge($targetIds, [self::ACTIVE, self::SUMMARY, self::ACTIVE]), true, $this->connection));
+
+		if ($rows === []) {
+			return [];
+		}
+
+		$ids = array_map(static fn (array $row): int => Row::int($row, 'local_graph_id'), $rows);
+		$allowed = array_flip(array_column(get_allowed_graphs('gl.id IN (' . implode(',', $ids) . ')'), 'local_graph_id'));
+		$history = [];
+
+		foreach ($rows as $row) {
+			$id = Row::int($row, 'local_graph_id');
+			if (isset($allowed[$id])) {
+				$history[Row::int($row, 'target_id')][Row::string($row, 'location')] ??= $id;
+			}
+		}
+
+		return $history;
+	}
+
+	/**
+	 * Median data sources bound to the viewer's actual observer graphs on this target and host.
+	 *
+	 * @return array<string,array{local_graph_id:int,local_data_id:int,state:string}> Sources keyed by observer.
+	 */
+	public function visibleMedianSources(int $targetId, int $hostId): array {
+		$allowed = $this->visibleHistory([$targetId])[$targetId] ?? [];
+		if ($allowed === []) {
+			return [];
+		}
+		$locations = array_flip((new TargetRepository($this->connection))->byId($targetId)?->locations() ?? []);
+		// Match the graph item's median DS as well as the inventory record. A graph may
+		// have been edited or reassigned since the plugin provisioned its data source.
+		$sources = Row::rows(db_fetch_assoc_prepared('SELECT DISTINCT o.location, o.local_graph_id, o.local_data_id, o.state
+			FROM plugin_smokeping_object AS o
+			INNER JOIN plugin_smokeping_mapping AS m ON m.target_id=o.target_id AND m.host_id=o.host_id
+			INNER JOIN graph_local AS gl ON gl.id=o.local_graph_id AND gl.host_id=m.host_id
+			INNER JOIN graph_templates_item AS gi ON gi.local_graph_id=gl.id
+			INNER JOIN data_template_rrd AS dtr ON dtr.id=gi.task_item_id AND dtr.local_data_id=o.local_data_id
+			INNER JOIN data_local AS dl ON dl.id=dtr.local_data_id AND dl.host_id=m.host_id
+			WHERE o.target_id=? AND m.host_id=? AND dtr.data_source_name=? AND o.state IN (?, ?)
+			ORDER BY o.location', [$targetId, $hostId, 'median', self::ACTIVE, self::SUMMARY], true, $this->connection));
+
+		$result = [];
+		foreach ($sources as $source) {
+			$location = Row::string($source, 'location');
+			$id = Row::int($source, 'local_graph_id');
+			if (isset($locations[$location]) && ($allowed[$location] ?? null) === $id) {
+				$result[$location] = ['local_graph_id' => $id, 'local_data_id' => Row::int($source, 'local_data_id'), 'state' => Row::string($source, 'state')];
+			}
+		}
+		return $result;
+	}
+
+	/**
 	 * @return array{local_data_id: int, local_graph_id: int}|null
 	 */
 	public function summary(int $targetId, string $location): ?array {

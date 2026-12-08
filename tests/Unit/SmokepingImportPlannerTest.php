@@ -36,7 +36,7 @@ function ip_inventory(): Inventory {
 		. "*** Probes ***\n+ FPing\nbinary = /usr/bin/fping\n+ DismanPing\n"
 		. "*** Slaves ***\nsecrets = /s\n+ boston\ndisplay_name = Boston\ncolor = 0000ff\n"
 		. "*** Targets ***\nprobe = FPing\nmenu = Top\ntitle = Top\n"
-		. "+ Europe\nmenu = Europe\ntitle = Europe\n++ paris\nhost = paris.example.net\ntitle = Paris\nslaves = boston\n++ paris_dns\nhost = paris.example.net\n"
+		. "+ Europe\nmenu = European sites\ntitle = Europe\n++ paris\nmenu = Paris\nhost = paris.example.net\ntitle = Paris\nslaves = boston\n++ paris_dns\nhost = paris.example.net\n"
 		. "++ Nordic\nmenu = Nordic\ntitle = Nordic\n+++ oslo\nhost = oslo.example.net\n"
 		. "+ Lab\nmenu = Lab\ntitle = Lab\n++ disman\nprobe = DismanPing\nhost = lab.example.net\npinghost = 192.0.2.1\n++ multi\nhost = /Europe/paris /Lab/disman\n";
 
@@ -90,7 +90,7 @@ describe('SmokepingImportPlanner', function () {
 			->and($plan->devices[1]['targets'])->toBe(['Europe/paris', 'Europe/paris_dns'])
 			->and($plan->devices[1]['description'])->toBe('paris.example.net')
 			->and(count(array_filter($plan->graphs, fn ($g) => $g['path'] === 'Europe/paris')))->toBe(4)
-			->and($plan->summaryOnly)->toBe(['Lab/disman' => 'it sends 15 pings per round; smoke graphs exist for 10, 20, and 30'])
+			->and($plan->summaryOnly)->toBe(['Lab/disman' => 'it sends 15 pings per round; smoke graphs exist for 5, 10, 20, and 30'])
 			->and($plan->counts())->toMatchArray(['create' => 3, 'graphs' => 9, 'existing' => 0])
 			->and($plan->hasErrors())->toBeFalse()
 			->and($plan->load->series)->toBe(5);
@@ -156,13 +156,27 @@ describe('SmokepingImportPlanner', function () {
 	it('mirrors sections as tree branches and devices as leaves under their section', function () {
 		$plan = SmokepingImportPlanner::plan(ip_inventory(), ip_options('host', [], 0, 'SmokePing'), ip_state(), 'd');
 
-		expect($plan->branches)->toBe(['Europe', 'Europe/Nordic', 'Lab'])
+		expect($plan->branches)->toBe([
+			'Europe' => 'European sites', 'Europe/paris' => 'Paris', 'Europe/paris_dns' => 'paris_dns',
+			'Europe/Nordic' => 'Nordic', 'Europe/Nordic/oslo' => 'oslo', 'Lab' => 'Lab', 'Lab/disman' => 'disman',
+		])
 			->and($plan->leaves)->toBe([
 				['branch' => 'Europe', 'device' => 'paris.example.net'],
 				['branch' => 'Europe/Nordic', 'device' => 'oslo.example.net'],
 				['branch' => 'Lab', 'device' => 'lab.example.net'],
 			])
 			->and(SmokepingImportPlanner::plan(ip_inventory(), ip_options(), ip_state(), 'd')->branches)->toBe([]);
+	});
+
+	it('keeps sibling target branches distinct when their menu labels coincide', function () {
+		$inventory = ip_inventory();
+		$labels = $inventory->menuLabels;
+		$labels['Europe/paris_dns'] = $labels['Europe/paris'];
+		$inventory = new Inventory('', '', $inventory->targets, [], $labels);
+		$plan = SmokepingImportPlanner::plan($inventory, ip_options('host', [], 0, 'SmokePing'), ip_state(), 'd');
+
+		expect($plan->branches['Europe/paris'])->toBe('paris')
+			->and($plan->branches['Europe/paris_dns'])->toBe('paris_dns');
 	});
 
 	it('refuses another poller, a missing template, site or tree, and missing SmokePing templates', function () {

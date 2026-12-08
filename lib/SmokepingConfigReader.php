@@ -53,11 +53,9 @@ final class SmokepingConfigReader implements InventoryReader {
 			throw new InventoryError(mb_substr($e->getMessage(), 0, 900));
 		}
 
-		$inventory = Inventory::fromDocument(SmokepingInventory::document($root), $pollerId);
-
 		// The parser knows the configuration, not the SmokePing that reads it;
 		// the reader runs beside that SmokePing, so it can look for it.
-		return new Inventory(SmokepingVersion::detect($this->versionFiles), $inventory->datadir, $inventory->targets, $inventory->warnings);
+		return self::inventory($root, $pollerId, SmokepingVersion::detect($this->versionFiles));
 	}
 
 	/**
@@ -72,6 +70,36 @@ final class SmokepingConfigReader implements InventoryReader {
 			throw new InventoryError(mb_substr($e->getMessage(), 0, 900));
 		}
 
-		return Inventory::fromDocument(SmokepingInventory::document($root), $pollerId);
+		return self::inventory($root, $pollerId, '');
+	}
+
+	/** Build the inventory and its ordered tree labels from the same parsed configuration. */
+	private static function inventory(SmokepingSection $root, int $pollerId, string $version): Inventory {
+		$inventory = Inventory::fromDocument(SmokepingInventory::document($root), $pollerId);
+		return new Inventory($version, $inventory->datadir, $inventory->targets, $inventory->warnings, self::menuLabels($root->child('Targets')));
+	}
+
+	/** @return array<string, string> section labels keyed by native target path */
+	public static function menuLabels(?SmokepingSection $targets): array {
+		$labels = [];
+		if ($targets !== null) {
+			self::collectLabels($targets, '', $labels);
+		}
+
+		return $labels;
+	}
+
+	/**
+	 * Preserve the native menu order independently of inventory path sorting.
+	 *
+	 * @param array<string, string> $labels
+	 */
+	private static function collectLabels(SmokepingSection $section, string $prefix, array &$labels): void {
+		foreach ($section->children as $name => $child) {
+			$path = $prefix . $name;
+			$label = trim($child->value('menu') ?? '');
+			$labels[$path] = $label !== '' ? $label : (string) $name;
+			self::collectLabels($child, $path . '/', $labels);
+		}
 	}
 }

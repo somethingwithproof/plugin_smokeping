@@ -332,7 +332,7 @@ msgstr "Yüklenen Dosya"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Yalnızca yüklenen bir dosya için: en fazla 4 MiB boyutunda bir SmokePing yapılandırması."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Cihazlar"
 
@@ -432,7 +432,7 @@ msgstr "İçe Aktar"
 msgid "Section"
 msgstr "Kısım"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Hedefler"
 
@@ -496,7 +496,7 @@ msgstr "Cihaz yok."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Özet"
 
@@ -842,7 +842,7 @@ msgstr "SmokePing Yöneticisi"
 msgid "SmokePing Health"
 msgstr "SmokePing Sağlığı"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Hedef henüz kaydedilmedi."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Hedef tur başına %d ping gönderiyor. Duman grafikleri yalnızca 10, 20 ve 30 için mevcuttur; bu hedefte yalnızca özet verileri bulunur."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Hedef tur başına %d ping gönderiyor. Duman grafikleri yalnızca 5, 10, 20 ve 30 için mevcuttur; bu hedefte yalnızca özet verileri bulunur."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "%d numaralı cihaz ağaca eklenemedi"
 msgid "device %d under tree branch %s"
 msgstr "%d numaralı cihaz, %s ağaç dalı altında"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "%d numaralı grafik %s altına eklenemedi."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Eşleşen bir grafik yapılandırılmamış."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "%s için son saat"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Sıra"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Hedef"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Ana sunucu geçmişi"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Sıralama sonucunda hedef bulunamadı."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Değer"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Grafikler"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "hedef henüz kaydedilmedi"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "%d numaralı cihaz yeni hedefle eşlendi"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Gözlemci grafiği"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "Ortanca RTT (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Gözlemcilerin karşılaştırması"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Durum"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Güncellik"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Geçmiş (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Medyan"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Hedef"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Görüntüleyebileceğiniz cihazlarla eşlenmiş SmokePing hedefi yok."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "Bakımda"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Hayır"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Hiç gözlemlenmedi"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "%s için gözlemcilerin ortanca RTT değeri"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "%s için gecikme geçmişi (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Hedef"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Tümü"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Hayır"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "İçe/Dışa Aktar"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "SmokePing hedefleri ekleme izniniz yok."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Menüyü filtrele"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Eşleşen menü öğesi yok."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -80,8 +80,8 @@ describe('LossColors', function () {
 	it('names a graph template per ping count and color table', function () {
 		expect(TemplateInstaller::graphTemplateName(20))->toBe('SmokePing Smoke (20 pings)')
 			->and(TemplateInstaller::graphTemplateName(20, LossColors::Legacy))->toBe('SmokePing Smoke (20 pings, 2.7 loss colors)')
-			->and(TemplateInstaller::smokeGraphTemplateNames())->toHaveCount(6)
-			->and(array_unique(TemplateInstaller::smokeGraphTemplateNames()))->toHaveCount(6);
+			->and(TemplateInstaller::smokeGraphTemplateNames())->toHaveCount(8)
+			->and(array_unique(TemplateInstaller::smokeGraphTemplateNames()))->toHaveCount(8);
 	});
 });
 
@@ -150,7 +150,7 @@ describe('The shipped smoke templates', function () {
 
 		foreach (TemplateInstaller::PINGS as $pings) {
 			expect($sources[TemplateInstaller::graphTemplateName($pings, LossColors::Legacy)])->toEqualCanonicalizing($sources[TemplateInstaller::graphTemplateName($pings)])
-				->and($sources[TemplateInstaller::graphTemplateName($pings)])->toHaveCount($pings + 2); // median, loss, and each ping; uptime is not drawn
+				->and($sources[TemplateInstaller::graphTemplateName($pings)])->toHaveCount(2 * intdiv($pings, 2) + 2); // two boundaries per band, plus median and loss
 		}
 	});
 
@@ -166,7 +166,7 @@ describe('The shipped smoke templates', function () {
 		$summary = $inputs['SmokePing Summary'];
 		unset($inputs['SmokePing Summary']);
 
-		expect($inputs)->toBe(['SmokePing Smoke (10 pings)' => 0, 'SmokePing Smoke (20 pings)' => 0, 'SmokePing Smoke (30 pings)' => 0])
+		expect($inputs)->toBe(['SmokePing Smoke (5 pings)' => 0, 'SmokePing Smoke (10 pings)' => 0, 'SmokePing Smoke (20 pings)' => 0, 'SmokePing Smoke (30 pings)' => 0])
 			->and($summary)->toBeGreaterThan(0);
 	});
 });
@@ -263,8 +263,8 @@ describe('restyle progress on the loss_colors row', function () {
 
 		$query = end($GLOBALS['__smokeping_db_queries']);
 
-		expect($query['sql'])->toContain('gl.graph_template_id IN (?, ?, ?)')
-			->and($query['params'])->toBe([110, 120, 130, 'active', 'archived']);
+		expect($query['sql'])->toContain('gl.graph_template_id IN (?, ?, ?, ?)')
+			->and($query['params'])->toBe([105, 110, 120, 130, 'active', 'archived']);
 	});
 
 	it('counts nothing when the other templates are not imported', function () {

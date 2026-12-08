@@ -31,10 +31,9 @@ namespace Somethingwithproof\Smokeping;
  * upgrade re-imports only when the file changed.
  */
 final class TemplateInstaller {
-	// Version 4 adds the smoke graph templates with SmokePing 2.7's loss
-	// colors; the other templates are as in version 3 (Schema 7).
+	// Version 5 adds five-ping graphs for both loss palettes.
 	/** Version constant. */
-	public const VERSION = 4;
+	public const VERSION = 5;
 
 	/** Setting constant. */
 	public const SETTING = 'smokeping_templates_version';
@@ -52,7 +51,7 @@ final class TemplateInstaller {
 	public const SUMMARY_INPUT = 'SmokePing Summary Script';
 
 	/** Ping counts that have a smoke template. */
-	public const PINGS = [10, 20, 30];
+	public const PINGS = [5, 10, 20, 30];
 
 	/**
 	 * Create a new TemplateInstaller instance.
@@ -199,6 +198,11 @@ final class TemplateInstaller {
 		// by an earlier template file survive it. Cacti would create a graph
 		// with no data source for each one on every new SmokePing device.
 		$this->objects->unlinkDeviceTemplateGraphs($this->objects->deviceTemplateId(self::DEVICE_TEMPLATE));
+
+		// Version 5 only adds templates. Preserve customized version 4 items.
+		if (!$this->objects->adoptFivePingBundle()) {
+			return 'Unable to record the compatible five-ping template upgrade';
+		}
 
 		return null;
 	}

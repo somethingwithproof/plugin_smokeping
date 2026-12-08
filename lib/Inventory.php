@@ -29,12 +29,14 @@ final readonly class Inventory {
 	/**
 	 * @param list<Target> $targets
 	 * @param list<string> $warnings entries that were skipped, and why
+	 * @param array<string, string> $menuLabels configured navigation labels by section or target path
 	 */
 	public function __construct(
 		public string $smokepingVersion,
 		public string $datadir,
 		public array $targets,
 		public array $warnings,
+		public array $menuLabels = [],
 	) {
 	}
 

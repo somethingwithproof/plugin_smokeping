@@ -334,7 +334,7 @@ msgstr ""
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr ""
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr ""
 
@@ -434,7 +434,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr ""
 
@@ -498,7 +498,7 @@ msgstr ""
 msgid "Smoke"
 msgstr ""
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr ""
 
@@ -844,7 +844,7 @@ msgstr ""
 msgid "SmokePing Health"
 msgstr ""
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr ""
 
@@ -972,7 +972,7 @@ msgstr ""
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
 msgstr ""
 
 #: lib/SmokeProvisioner.php
@@ -1097,6 +1097,44 @@ msgstr ""
 msgid "device %d under tree branch %s"
 msgstr ""
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr ""
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr ""
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr ""
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr ""
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr ""
@@ -1187,11 +1225,29 @@ msgid "device %d is mapped to the new target"
 msgstr ""
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr ""
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr ""
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr ""
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr ""
 
 #: lib/ViewPage.php
 msgid "Freshness"
+msgstr ""
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
 msgstr ""
 
 #: lib/ViewPage.php
@@ -1211,10 +1267,6 @@ msgid "Median"
 msgstr ""
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr ""
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr ""
 
@@ -1223,11 +1275,29 @@ msgid "In maintenance"
 msgstr ""
 
 #: lib/ViewPage.php
-msgid "No"
+msgid "Never observed"
 msgstr ""
 
 #: lib/ViewPage.php
-msgid "Never observed"
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr ""
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr ""
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr ""
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr ""
+
+#: lib/ViewPage.php
+msgid "No"
 msgstr ""
 
 #: setup.php
@@ -1263,6 +1333,14 @@ msgstr ""
 
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
+msgstr ""
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr ""
+
+#: smokeping.php
+msgid "No matching menu entries."
 msgstr ""
 
 #: smokeping_config.php smokeping_import.php

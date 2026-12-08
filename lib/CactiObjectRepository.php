@@ -34,6 +34,11 @@ final class CactiObjectRepository {
 	public function __construct(private readonly \PDO|false $connection) {
 	}
 
+	/** Keep existing version 4 graph items when adding the five-ping templates. */
+	public function adoptFivePingBundle(): bool {
+		return db_execute_prepared('UPDATE plugin_smokeping_object SET template_version = ? WHERE template_version = ?', [5, 4], true, $this->connection) !== false;
+	}
+
 	/**
 	 * The profile data templates import against; the stock default is id 1.
 	 */

@@ -332,7 +332,7 @@ msgstr "الملف المرفوع"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "للملف المرفوع فقط: إعدادات SmokePing بحجم أقصى 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "الأجهزة"
 
@@ -432,7 +432,7 @@ msgstr "استيراد"
 msgid "Section"
 msgstr "القسم"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "الأهداف"
 
@@ -496,7 +496,7 @@ msgstr "لا يوجد جهاز."
 msgid "Smoke"
 msgstr "دخاني"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "الملخص"
 
@@ -782,7 +782,7 @@ msgstr "لا تظهر %d من ملفات RRD المتوقعة وعددها %d ع
 msgid "Review the recorded observations below. Acknowledgments are personal to this session, expire when observations change, and never suppress alerts or change health."
 msgstr "راجع الملاحظات المسجلة أدناه. الإقرارات شخصية لهذه الجلسة، وتنتهي عند تغيّر الملاحظات، ولا تمنع التنبيهات أو تغيّر الحالة الصحية مطلقًا."
 
-#: lib/OperatorPage.php lib/Pages.php
+#: lib/OperatorPage.php lib/Pages.php smokeping.php
 msgid "SmokePing Operations"
 msgstr "عمليات SmokePing"
 
@@ -842,7 +842,7 @@ msgstr "إدارة SmokePing"
 msgid "SmokePing Health"
 msgstr "حالة SmokePing الصحية"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "لم يُحفظ الهدف بعد."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "يرسل الهدف %d اختبارات ping في كل جولة. تتوفر الرسوم الدخانية للأعداد 10 و20 و30 فقط؛ لذلك لا توجد له إلا بيانات ملخصة."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "يرسل الهدف %d اختبارات ping في كل جولة. تتوفر الرسوم الدخانية للأعداد 5 و10 و20 و30 فقط؛ لذلك لا توجد له إلا بيانات ملخصة."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "تعذّرت إضافة الجهاز %d إلى الشجرة"
 msgid "device %d under tree branch %s"
 msgstr "الجهاز %d تحت فرع الشجرة %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "تعذرت إضافة الرسم %d ضمن %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "لم يُضبط أي مخطط مطابق."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "الساعة الأخيرة لـ %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "الترتيب"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "الهدف"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "سجل الخادم الرئيسي"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "لم تُرجع أداة الفرز أي أهداف."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "القيمة"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "المخططات"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "لم يُحفظ الهدف بعد"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "الجهاز %d مرتبط بالهدف الجديد"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "رسم نقطة المراقبة"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "وسيط زمن الذهاب والإياب (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "مقارنة نقاط المراقبة"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "الحالة"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "الحداثة"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "السجل (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "الوسيط"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "الهدف"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "لا توجد أهداف SmokePing مرتبطة بأجهزة يمكنك عرضها."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "قيد الصيانة"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "لا"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "لم يُلاحَظ قط"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "وسيط زمن الذهاب والإياب من نقاط المراقبة إلى %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "سجل زمن الاستجابة إلى %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "الوجهة"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "الكل"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "لا"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "استيراد/تصدير"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "لا تملك إذن إضافة أهداف SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "تصفية القائمة"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "لا توجد عناصر مطابقة في القائمة."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

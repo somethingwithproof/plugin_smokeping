@@ -326,6 +326,47 @@ function smokeping_show_tab(): void {
 	print '<a id="smokeping" href="' . html_escape($config['url_path'] . 'plugins/smokeping/' . \Somethingwithproof\Smokeping\Pages::VIEW) . '"><img src="' . html_escape($config['url_path'] . 'plugins/smokeping/images/tab_smokeping' . $down . '.gif') . '" alt="' . html_escape(__('SmokePing', 'smokeping')) . '"></a>';
 }
 
+/** Extend the graph tree's own jsTree instance after Cacti initializes it. */
+function smokeping_graph_tree_charts(?string $script = null): string {
+	global $config;
+	$script ??= '';
+	if (get_current_page() !== 'graph_view.php' || !smokeping_boot() || !api_plugin_is_enabled('smokeping')
+		|| !api_plugin_user_realm_auth(\Somethingwithproof\Smokeping\Pages::VIEW)) {
+		return $script;
+	}
+
+	$settings = smokeping_settings();
+	if (!is_readable($settings->configFile)) {
+		return $script;
+	}
+	try {
+		$root = (new \Somethingwithproof\Smokeping\SmokepingConfigParser())->parseFile($settings->configFile);
+	} catch (\Somethingwithproof\Smokeping\SmokepingConfigError) {
+		return $script;
+	}
+	$charts = $root->child('Presentation')?->child('charts');
+	$labels = \Somethingwithproof\Smokeping\SorterCharts::menuLabels($charts);
+	if (!$labels || $charts === null) {
+		return $script;
+	}
+	$paths = \Somethingwithproof\Smokeping\SmokepingConfigReader::menuLabels($root->child('Targets'));
+	$trees = (new \Somethingwithproof\Smokeping\SmokepingImportRepository(false))->visibleChartTrees($settings->pollerId,
+		\Somethingwithproof\Smokeping\SmokepingImportPlanner::distinctTreeLabels($paths));
+	if (!$trees) {
+		return $script;
+	}
+
+	$links = [];
+	foreach ($labels as $key => $label) {
+		$links[] = ['key' => (string) $key, 'label' => $label];
+	}
+	$menu = ['trees' => $trees, 'label' => \Somethingwithproof\Smokeping\SorterCharts::menuTitle($charts), 'charts' => $links,
+		'viewer' => $config['url_path'] . 'plugins/smokeping/' . \Somethingwithproof\Smokeping\Pages::VIEW];
+	// Cacti prints this hook inside its nonce-bearing ready callback.
+	$code = file_get_contents(__DIR__ . '/include/graph-tree.js');
+	return $script . "\n;(" . $code . ')(' . json_encode($menu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . ");\n";
+}
+
 /** Config settings. */
 function smokeping_config_settings(): void {
 	global $tabs, $settings, $config;

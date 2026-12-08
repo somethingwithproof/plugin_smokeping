@@ -81,6 +81,12 @@ $GLOBALS['__smokeping_db_exec']     = [];
 // Rows for any other SELECT, the queries asked, and the row a single-row
 // SELECT returns.
 $GLOBALS['__smokeping_db_assoc']   = [];
+if (!function_exists('get_allowed_graphs')) {
+	function get_allowed_graphs($where = '') {
+		return $GLOBALS['__smokeping_visible_graphs'] ?? [];
+	}
+}
+
 $GLOBALS['__smokeping_db_queries'] = [];
 $GLOBALS['__smokeping_db_row']     = [];
 

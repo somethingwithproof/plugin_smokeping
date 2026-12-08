@@ -112,6 +112,109 @@ final class SmokepingImportRepository {
 		return (int) db_fetch_cell_prepared('SELECT id FROM graph_tree WHERE name = ? ORDER BY id LIMIT 1', [$name], '', true, $this->connection);
 	}
 
+	/** @param array<string,string> $labels Importer's disambiguated native section labels.
+	 *  @param array<int,array{title:string,parent:int}> $headers Cacti headers indexed by ID.
+	 */
+	public static function matchesTreePath(string $path, int $header, array $labels, array $headers): bool {
+		while ($path !== '') {
+			if (!isset($labels[$path], $headers[$header]) || $labels[$path] !== $headers[$header]['title']) {
+				return false;
+			}
+			$header = $headers[$header]['parent'];
+			$slash = strrpos($path, '/');
+			$path = $slash === false ? '' : substr($path, 0, $slash);
+		}
+		return $header === 0;
+	}
+
+	/** @param array<string,string> $labels
+	 *  @return list<int> Allowed trees containing an allowed target graph and its paired device leaf.
+	 */
+	public function visibleChartTrees(int $poller, array $labels): array {
+		$trees = [];
+		foreach (Row::rows(get_allowed_trees()) as $tree) {
+			$trees[] = Row::int($tree, 'id');
+		}
+		$hosts = [];
+		foreach (Row::rows(get_allowed_devices()) as $host) {
+			$hosts[Row::int($host, 'id')] = true;
+		}
+		if (!$trees || !$hosts || !$labels) {
+			return [];
+		}
+
+		$headers = [];
+		$found = [];
+		foreach (array_chunk($trees, 500) as $chunk) {
+			$slots = implode(',', array_fill(0, count($chunk), '?'));
+			// A mirrored device is a sibling of its target header. A graph alone may
+			// have been placed in any dashboard tree and does not identify a mirror.
+			$rows = db_fetch_assoc_prepared("SELECT DISTINCT leaf.graph_tree_id, leaf.id AS header_id, t.path, m.host_id, gl.id AS graph_id
+				FROM plugin_smokeping_target AS t
+				JOIN plugin_smokeping_mapping AS m ON m.target_id = t.id
+				JOIN plugin_smokeping_object AS o ON o.target_id = t.id AND o.host_id = m.host_id
+				JOIN graph_local AS gl ON gl.id = o.local_graph_id AND gl.host_id = m.host_id
+				JOIN graph_tree_items AS g ON g.local_graph_id = gl.id
+				JOIN graph_tree_items AS leaf ON leaf.id = g.parent AND leaf.graph_tree_id = g.graph_tree_id
+				JOIN graph_tree_items AS d ON d.graph_tree_id = leaf.graph_tree_id AND d.parent = leaf.parent AND d.host_id = m.host_id
+				WHERE t.poller_id = ? AND t.present = 1 AND o.state IN (?, ?) AND leaf.graph_tree_id IN ($slots)",
+				array_merge([$poller, ObjectRepository::ACTIVE, ObjectRepository::SUMMARY], $chunk), true, $this->connection);
+			foreach (Row::rows($rows) as $row) {
+				$tree = Row::int($row, 'graph_tree_id');
+				$path = Row::string($row, 'path');
+				if (isset($found[$tree]) || !isset($hosts[Row::int($row, 'host_id')], $labels[$path])) {
+					continue;
+				}
+				if (!isset($headers[$tree])) {
+					$headers[$tree] = [];
+					$list = db_fetch_assoc_prepared('SELECT id, parent, title FROM graph_tree_items
+						WHERE graph_tree_id = ? AND host_id = 0 AND local_graph_id = 0 AND site_id = 0', [$tree], true, $this->connection);
+					foreach (Row::rows($list) as $item) {
+						$headers[$tree][Row::int($item, 'id')] = ['parent' => Row::int($item, 'parent'), 'title' => is_string($item['title'] ?? null) ? $item['title'] : ''];
+					}
+				}
+				if (self::matchesTreePath($path, Row::int($row, 'header_id'), $labels, $headers[$tree]) && is_graph_allowed(Row::int($row, 'graph_id'))) {
+					$found[$tree] = true;
+				}
+			}
+		}
+		return array_keys($found);
+	}
+
+	/** Match the exact stored menu text, including case and accents. */
+	public function branchId(int $treeId, int $parent, string $title): int {
+		return (int) db_fetch_cell_prepared('SELECT id FROM graph_tree_items
+			WHERE graph_tree_id = ? AND parent = ? AND host_id = 0 AND local_graph_id = 0
+			AND site_id = 0 AND BINARY title = ? ORDER BY id LIMIT 1', [$treeId, $parent, $title], '', true, $this->connection);
+	}
+
+	/**
+	 * Only live graph records still owned by the target's mapped device.
+	 * Prefer raw history for the section preview. Cacti enforces the viewing
+	 * user's graph permissions when it renders these native tree entries.
+	 *
+	 * @param list<string> $paths
+	 * @return \Generator<int, array{path: string, location: string, kind: string, id: int}>
+	 */
+	public function treeGraphs(int $pollerId, array $paths): \Generator {
+		foreach (array_chunk($paths, 500) as $chunk) {
+			$slots = implode(', ', array_fill(0, count($chunk), '?'));
+			$rows = db_fetch_assoc_prepared("SELECT t.path, o.location, o.state, gl.id
+				FROM plugin_smokeping_target AS t
+				JOIN plugin_smokeping_mapping AS m ON m.target_id = t.id
+				JOIN plugin_smokeping_object AS o ON o.target_id = t.id AND o.host_id = m.host_id
+				JOIN graph_local AS gl ON gl.id = o.local_graph_id AND gl.host_id = m.host_id
+				WHERE t.poller_id = ? AND t.path IN ($slots) AND o.state IN (?, ?)
+				ORDER BY t.id, o.state = ? DESC, o.location, gl.id",
+				array_merge([$pollerId], $chunk, [ObjectRepository::ACTIVE, ObjectRepository::SUMMARY, ObjectRepository::ACTIVE]), true, $this->connection);
+
+			foreach (Row::rows($rows) as $row) {
+				yield ['path' => Row::string($row, 'path'), 'location' => Row::string($row, 'location'),
+					'kind' => Row::string($row, 'state') === ObjectRepository::ACTIVE ? 'smoke' : 'summary', 'id' => Row::int($row, 'id')];
+			}
+		}
+	}
+
 	/**
 	 * Create an enabled graph tree, last in the tree order, as Cacti's tree
 	 * page does.

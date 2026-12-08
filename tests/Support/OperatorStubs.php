@@ -19,6 +19,12 @@
 
 // These boundaries are supplied by Cacti in production. The recording DB
 // stubs in bootstrap-unit.php continue to exercise the real repositories.
+class CactiSecureHeaders {
+	public static function getNonceAttribute(): string {
+		return 'nonce="test-nonce"';
+	}
+}
+
 function api_plugin_is_enabled($plugin) {
 	return $GLOBALS['__operator_enabled'] ?? true;
 }

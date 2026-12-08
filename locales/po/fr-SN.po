@@ -332,7 +332,7 @@ msgstr "Fichier téléversé"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Uniquement pour un fichier téléversé : une configuration SmokePing d'au plus 4 Mio."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Équipements"
 
@@ -432,7 +432,7 @@ msgstr "Importer"
 msgid "Section"
 msgstr "Section"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Cibles"
 
@@ -496,7 +496,7 @@ msgstr "Aucun équipement."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Synthèse"
 
@@ -842,7 +842,7 @@ msgstr "Administration SmokePing"
 msgid "SmokePing Health"
 msgstr "Santé SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "La cible n'a pas encore été enregistrée."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "La cible envoie %d pings par cycle. Les graphiques smoke n'existent que pour 10, 20 et 30 ; elle ne dispose que de données de synthèse."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "La cible envoie %d pings par cycle. Les graphiques smoke n'existent que pour 5, 10, 20 et 30 ; elle ne dispose que de données de synthèse."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "l'équipement %d n'a pas pu être ajouté à l'arborescence"
 msgid "device %d under tree branch %s"
 msgstr "équipement %d sous la branche d'arborescence %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Impossible d’ajouter le graphique %d sous %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Aucun graphique correspondant n’est configuré."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Dernière heure pour %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Rang"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Cible"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Historique du serveur principal"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Le tri n’a renvoyé aucune cible."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Valeur"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Graphiques"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "la cible n'a pas encore été enregistrée"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "l'équipement %d est associé à la nouvelle cible"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Graphique du point de mesure"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT médian (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Comparaison des points de mesure"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Condition"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Fraîcheur"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Historique (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Médiane"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Cible"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Aucune cible SmokePing n'est associée à des équipements que vous pouvez consulter."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "En maintenance"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Non"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Jamais observé"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "RTT médian des points de mesure pour %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Historique de latence pour %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Destination"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Tout"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Non"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Importation/Exportation"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Vous n'avez pas l'autorisation d'ajouter des cibles SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Filtrer le menu"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Aucune entrée du menu ne correspond."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

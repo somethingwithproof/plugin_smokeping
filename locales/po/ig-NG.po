@@ -332,7 +332,7 @@ msgstr "Faịlụ e Bulitere"
 msgid "Only for an uploaded file: a SmokePing configuration of at most 4 MiB."
 msgstr "Naanị maka faịlụ e bulitere: nhazi SmokePing nke kacha elu bụ 4 MiB."
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Devices"
 msgstr "Ngwaọrụ"
 
@@ -432,7 +432,7 @@ msgstr "Bubata"
 msgid "Section"
 msgstr "Ngalaba"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Targets"
 msgstr "Ebumnuche"
 
@@ -496,7 +496,7 @@ msgstr "Enweghị ngwaọrụ."
 msgid "Smoke"
 msgstr "Smoke"
 
-#: lib/ImportPage.php
+#: lib/ImportPage.php lib/ViewPage.php
 msgid "Summary"
 msgstr "Nchịkọta"
 
@@ -842,7 +842,7 @@ msgstr "Nchịkwa SmokePing"
 msgid "SmokePing Health"
 msgstr "Ahụike SmokePing"
 
-#: lib/Pages.php setup.php
+#: lib/Pages.php setup.php smokeping.php
 msgid "SmokePing"
 msgstr "SmokePing"
 
@@ -970,8 +970,8 @@ msgstr "Echekwabeghị ebe mgbaru ọsọ ahụ."
 
 #: lib/SmokeProvisioner.php
 #, php-format
-msgid "The target sends %d pings per round. Smoke graphs exist only for 10, 20, and 30; it has summary data only."
-msgstr "Ebe mgbaru ọsọ ahụ na-eziga ping %d n'otu agba. Ihe osise anwụrụ dị naanị maka 10, 20, na 30; o nwere naanị data nchịkọta."
+msgid "The target sends %d pings per round. Smoke graphs exist only for 5, 10, 20, and 30; it has summary data only."
+msgstr "Ebe mgbaru ọsọ ahụ na-eziga ping %d n'otu agba. Ihe osise anwụrụ dị naanị maka 5, 10, 20, na 30; o nwere naanị data nchịkọta."
 
 #: lib/SmokeProvisioner.php
 msgid "Cacti keeps RRD files on an RRDproxy, where SmokePing's files do not exist. Only summary data is available."
@@ -1095,6 +1095,44 @@ msgstr "enweghị ike itinye ngwaọrụ %d n'osisi ahụ"
 msgid "device %d under tree branch %s"
 msgstr "ngwaọrụ %d n'okpuru alaka osisi %s"
 
+#: lib/SmokepingImportService.php
+#, php-format
+msgid "Graph %d could not be added under %s."
+msgstr "Enweghị ike ịgbakwunye eserese %d n'okpuru %s."
+
+#: lib/SorterCharts.php
+msgid "No matching chart is configured."
+msgstr "Enweghị eserese dabara adaba e haziri."
+
+#: lib/SorterCharts.php
+#, php-format
+msgid "Last hour for %s"
+msgstr "Elekere gara aga maka %s"
+
+#: lib/SorterCharts.php
+msgid "Rank"
+msgstr "Ọkwa"
+
+#: lib/SorterCharts.php lib/ViewPage.php
+msgid "Target"
+msgstr "Ebumnuche"
+
+#: lib/SorterCharts.php
+msgid "Master history"
+msgstr "Akụkọ ihe mere eme nke sava isi"
+
+#: lib/SorterCharts.php
+msgid "No targets returned by the sorter."
+msgstr "Usoro nhazi eweghachighị ebumnuche ọ bụla."
+
+#: lib/SorterCharts.php
+msgid "Value"
+msgstr "Uru"
+
+#: lib/SorterCharts.php
+msgid "Charts"
+msgstr "Eserese"
+
 #: lib/TargetActions.php
 msgid "the target has not been saved yet"
 msgstr "echekwebeghị ebe mgbaru ọsọ ahụ"
@@ -1185,12 +1223,30 @@ msgid "device %d is mapped to the new target"
 msgstr "ekwekọrịtara ngwaọrụ %d na ebe mgbaru ọsọ ọhụrụ ahụ"
 
 #: lib/ViewPage.php
+msgid "Observer graph"
+msgstr "Eserese nke onye nlekota"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Median RTT (%s)"
+msgstr "RTT etiti (%s)"
+
+#: lib/ViewPage.php
+msgid "Observer comparisons"
+msgstr "Ntụnyere ndị nlekota"
+
+#: lib/ViewPage.php
 msgid "Condition"
 msgstr "Ọnọdụ"
 
 #: lib/ViewPage.php
 msgid "Freshness"
 msgstr "Ịdị Ọhụrụ"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "History (%s)"
+msgstr "Akụkọ ihe mere eme (%s)"
 
 #: lib/ViewPage.php
 msgid "Last Update"
@@ -1209,10 +1265,6 @@ msgid "Median"
 msgstr "Etiti"
 
 #: lib/ViewPage.php
-msgid "Target"
-msgstr "Ebumnuche"
-
-#: lib/ViewPage.php
 msgid "No SmokePing targets are mapped to devices you can view."
 msgstr "Enweghị ebe mgbaru ọsọ SmokePing ekwekọrịtara na ngwaọrụ ndị ị nwere ike ile."
 
@@ -1221,12 +1273,30 @@ msgid "In maintenance"
 msgstr "N'ime ndozi"
 
 #: lib/ViewPage.php
-msgid "No"
-msgstr "Mba"
-
-#: lib/ViewPage.php
 msgid "Never observed"
 msgstr "Ahụtụbeghị ya"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Observer median RTT for %s"
+msgstr "RTT etiti nke ndị nlekota maka %s"
+
+#: lib/ViewPage.php
+#, php-format
+msgid "Latency history for %s (%s)"
+msgstr "Akụkọ oge igbu oge maka %s (%s)"
+
+#: lib/ViewPage.php
+msgid "Destination"
+msgstr "Ebe a na-aga"
+
+#: lib/ViewPage.php
+msgid "All"
+msgstr "Niile"
+
+#: lib/ViewPage.php
+msgid "No"
+msgstr "Mba"
 
 #: setup.php
 #, php-format
@@ -1262,6 +1332,14 @@ msgstr "Mbubata/Mbupụ"
 #: setup.php
 msgid "You do not have permission to add SmokePing targets."
 msgstr "Ị nweghị ikike itinye ebe mgbaru ọsọ SmokePing."
+
+#: smokeping.php
+msgid "Filter menu"
+msgstr "Yọchaa ndepụta nhọrọ"
+
+#: smokeping.php
+msgid "No matching menu entries."
+msgstr "Enweghị nhọrọ dabara na ndepụta ahụ."
 
 #: smokeping_config.php smokeping_import.php
 msgid "No file was uploaded, or it is larger than the server accepts."

@@ -227,7 +227,7 @@ case "$row" in "2 "*"/plugins/smokeping/scripts/ss_smokeping_summary.php ss_smok
 
 # 2. Unsupported pings, RRDproxy, traversal, missing file.
 out=$(php $P/cli/smokeping.php provision Europe/berlin 2>&1); rc=$?
-[ $rc -eq 0 ] && echo "$out" | grep -q 'only for 10, 20, and 30' && echo "$out" | grep -q '^Summary data source' && result PASS unsupported-pings "no smoke graph, with a reason; summary only" || result FAIL unsupported-pings "$out"
+[ $rc -eq 0 ] && echo "$out" | grep -q 'only for 5, 10, 20, and 30' && echo "$out" | grep -q '^Summary data source' && result PASS unsupported-pings "no smoke graph, with a reason; summary only" || result FAIL unsupported-pings "$out"
 
 $L set_setting "storage_location=1" >/dev/null
 out=$(php $P/cli/smokeping.php provision Europe/rome 2>&1); rc=$?

@@ -75,6 +75,8 @@ final readonly class TargetFilter {
 		string $state = 'all',
 		int $page = 1,
 		int $rows = self::DEFAULT_ROWS,
+		public int $targetId = 0,
+		public string $section = '',
 	) {
 		$this->search   = mb_substr(trim($search), 0, 200);
 		$this->probe    = mb_substr(trim($probe), 0, 64);
@@ -131,7 +133,7 @@ final readonly class TargetFilter {
 	 * @return bool
 	 */
 	public function isFiltered(): bool {
-		return $this->search !== ''
+		return $this->section !== '' || $this->targetId > 0 || $this->search !== ''
 			|| $this->probe !== ''
 			|| $this->presence !== 'all'
 			|| $this->mapping !== 'all'
@@ -144,7 +146,11 @@ final readonly class TargetFilter {
 	 * @return array<string, int|string>
 	 */
 	public function queryParams(bool $includePage = false): array {
-		$params = [];
+		$params = $this->targetId > 0 ? ['target_id' => $this->targetId] : [];
+
+		if ($this->section !== '') {
+			$params['section'] = $this->section;
+		}
 
 		if ($this->search !== '') {
 			$params['filter'] = $this->search;

@@ -59,6 +59,7 @@ final class Schema {
 		'api_device_save'            => 'smokeping_api_device_save',
 		'graph_buttons'              => 'smokeping_graph_buttons',
 		'graph_buttons_thumbnails'   => 'smokeping_graph_buttons',
+		'top_graph_jquery_function'  => 'smokeping_graph_tree_charts',
 		'top_header_tabs'            => 'smokeping_show_tab',
 		'top_graph_header_tabs'      => 'smokeping_show_tab',
 	];

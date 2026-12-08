@@ -35,6 +35,7 @@ api_plugin_load_realms();
 $old = [$view => $user_auth_realm_filenames[$view], $admin => $user_auth_realm_filenames[$admin]];
 // Emulate an installed two-realm release without modifying the existing IDs.
 $operatorId = $user_auth_realm_filenames[$operator];
+unset($user_auth_realm_filenames[$operator]);
 db_execute_prepared('DELETE FROM user_auth_realm WHERE realm_id = ?', [$operatorId]);
 db_execute_prepared('DELETE FROM plugin_realms WHERE id = ?', [$operatorId - 100]);
 db_execute("DELETE FROM plugin_hooks WHERE name = 'smokeping' AND hook = 'auth_alternate_realms'");
@@ -51,9 +52,18 @@ $result = [
 	'hook_enabled'  => (int) db_fetch_cell("SELECT status FROM plugin_hooks WHERE name = 'smokeping' AND hook = 'auth_alternate_realms'"),
 ];
 $realms = [$view => $user_auth_realm_filenames[$view], $operator => $user_auth_realm_filenames[$operator], $admin => $user_auth_realm_filenames[$admin]];
-$check  = static function () use ($user, $view, $operator, $admin): array {
-	$_SESSION = ['sess_user_id' => $user];
+// The role hook remaps page names for the current user. Each simulated request
+// starts with the registered mappings that a fresh Cacti bootstrap would load.
+$registered = $user_auth_realm_filenames;
+$loadRealms = static function () use ($registered): void {
+	global $user_auth_realm_filenames;
+
+	$user_auth_realm_filenames = $registered;
 	api_plugin_load_realms();
+};
+$check = static function () use ($user, $view, $operator, $admin, $loadRealms): array {
+	$_SESSION = ['sess_user_id' => $user];
+	$loadRealms();
 	smokeping_auth_alternate_realms();
 
 	return [api_plugin_user_realm_auth($view), api_plugin_user_realm_auth($operator), api_plugin_user_realm_auth($admin)];
@@ -67,7 +77,7 @@ foreach (['viewer' => $view, 'operator' => $operator, 'admin' => $admin] as $rol
 	foreach ([$view, $operator, $admin] as $page) {
 		$_SERVER['SCRIPT_NAME'] = '/plugins/smokeping/' . $page;
 		$_SESSION = [];
-		api_plugin_load_realms();
+		$loadRealms();
 		smokeping_auth_alternate_realms();
 		$deferred = $user_auth_realm_filenames[$page] === -1;
 		// Both cookie restore and Basic auth establish the user after the hook.
@@ -82,7 +92,7 @@ db_execute_prepared("UPDATE user_auth SET enabled = '' WHERE id = ?", [$user]);
 foreach ([$view, $operator, $admin] as $page) {
 	$_SERVER['SCRIPT_NAME'] = '/plugins/smokeping/' . $page;
 	$_SESSION = [];
-	api_plugin_load_realms();
+	$loadRealms();
 	smokeping_auth_alternate_realms();
 	$_SESSION = ['sess_user_id' => $user];
 	$current_user = db_fetch_row_prepared('SELECT * FROM user_auth WHERE id = ?', [$user]);
@@ -94,7 +104,7 @@ $result['revoked'] = $check();
 foreach ([$view, $operator, $admin] as $page) {
 	$_SERVER['SCRIPT_NAME'] = '/plugins/smokeping/' . $page;
 	$_SESSION = [];
-	api_plugin_load_realms();
+	$loadRealms();
 	smokeping_auth_alternate_realms();
 	$_SESSION = ['sess_user_id' => $user];
 	$current_user = db_fetch_row_prepared('SELECT * FROM user_auth WHERE id = ?', [$user]);

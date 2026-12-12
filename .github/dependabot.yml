@@ -43,6 +43,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # Cacti 1.2.x does not run on PHP 8.6 yet; the test image follows the
+    # PHP versions Cacti 1.2 supports, so take patch releases only.
+    ignore:
+      - dependency-name: php
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       test-image:
         patterns:

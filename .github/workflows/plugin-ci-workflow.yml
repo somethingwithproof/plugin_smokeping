@@ -61,19 +61,10 @@ jobs:
       with:
         persist-credentials: false
 
-    - name: Install PHP 8.0
-      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+    - name: Lint PHP 8.0 entry points
+      uses: somethingwithproof/.github/actions/plugin-lint@67b7c08e8553c5accc34c80699134bc5f9152bc5 # main
       with:
-        php-version: '8.0'
-        coverage: none
-
-    - name: Lint entry points
-      run: |
-        set -euo pipefail
-        php -v
-        for f in *.php include/*.php scripts/*.php cli/*.php; do
-          php -l "$f"
-        done
+        paths: '*.php include/*.php scripts/*.php cli/*.php'
 
   coverage:
     name: Unit coverage gate (pcov)
@@ -182,29 +173,9 @@ jobs:
 
     # Core's release archives exclude tests/, so fetch the shared harness lock
     # at the same immutable revision the maintained plugins pin.
-    - name: Checkout shared CI tooling
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        repository: Cacti/cacti
-        ref: f3ff777992875740e4665fedfe2eff8335f5b894
-        persist-credentials: false
-        path: ci-tools
-        sparse-checkout: |
-          tests/tools/plugin-harness
-
-    # The shared setup-plugin-dependencies action also runs composer install
-    # on the Cacti checkout, which needs a composer.lock that release/1.2.31
-    # does not ship. Both Cacti refs commit include/vendor, so only the Pest
-    # harness is installed here, from the same lock the action uses.
     - name: Install the locked Pest harness
-      run: |
-        set -euo pipefail
-        harness="$RUNNER_TEMP/cacti-plugin-harness"
-        mkdir -p "$harness"
-        cp ci-tools/tests/tools/plugin-harness/composer.json ci-tools/tests/tools/plugin-harness/composer.lock "$harness/"
-        composer --working-dir="$harness" validate --strict
-        composer --working-dir="$harness" install --no-interaction --no-progress --prefer-dist
-        echo "CACTI_PEST_BIN=$harness/vendor/bin/pest" >> "$GITHUB_ENV"
+      id: pest
+      uses: somethingwithproof/.github/actions/plugin-pest@67b7c08e8553c5accc34c80699134bc5f9152bc5 # main
 
     - name: Initialize Cacti database
       run: |
@@ -227,6 +198,8 @@ jobs:
 
     - name: Run unit tests
       working-directory: cacti/plugins/smokeping
+      env:
+        CACTI_PEST_BIN: ${{ steps.pest.outputs.bin }}
       run: '"$CACTI_PEST_BIN" --configuration=phpunit.xml'
 
     # Installs, upgrades, and uninstalls the plugin through Cacti's own
@@ -234,6 +207,7 @@ jobs:
     - name: Run lifecycle and realm integration tests
       working-directory: cacti/plugins/smokeping
       env:
+        CACTI_PEST_BIN: ${{ steps.pest.outputs.bin }}
         CACTI_PATH: ${{ github.workspace }}/cacti
         SMOKEPING_TEST_DATABASE: disposable
       run: '"$CACTI_PEST_BIN" --configuration=phpunit-integration.xml'
@@ -316,19 +290,9 @@ jobs:
   # same script lints the workflows on a developer machine. zizmor's online
   # audits (impostor commits, known-vulnerable actions) use the workflow token.
   workflow-lint:
-    name: Workflow lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-    - name: Checkout plugin
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-
-    - name: Lint the workflows with actionlint and zizmor
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: sh tests/lint-workflows.sh
+    permissions:
+      contents: read
+    uses: somethingwithproof/.github/.github/workflows/plugin-workflow-lint.yml@67b7c08e8553c5accc34c80699134bc5f9152bc5 # main
 
   # The release gate and the archive policy are plain shell over git; they need
   # neither Docker nor Cacti.

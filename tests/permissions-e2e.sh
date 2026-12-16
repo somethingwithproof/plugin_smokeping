@@ -88,6 +88,10 @@ out=$(provision Perm/old); dev_o=$(echo "$out" | sed -n 's/^Created device \([0-
 # target, then drop only its mapping row.
 out=$(provision Perm/plain); dev_p=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 [ -n "$dev_p" ] && php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("DELETE FROM plugin_smokeping_mapping WHERE host_id = ?", array((int) $argv[1]));' "$dev_p"
+# The poller creates the summary RRD file, and Cacti draws a notice until then.
+# Create it here, so that the summary graph requests below return a graph.
+a_sds=$(provision Perm/a | sed -n 's/^Summary data source \([0-9]*\) graph [0-9]*$/\1/p')
+[ -n "$a_sds" ] && php -r 'chdir("/cacti"); include("./include/cli_check.php"); include_once("./lib/rrd.php"); rrdtool_function_create((int) $argv[1], 0, false);' "$a_sds" >/dev/null
 [ -n "$dev_a" ] && [ -n "$a_smoke" ] && [ -n "$b_smoke" ] && [ -n "$dev_x" ] && [ -n "$dev_o" ] && [ -n "$dev_p" ] && result PASS fixtures "devices a=$dev_a b=$dev_b; smoke graphs $a_smoke/$b_smoke, summary graphs $a_sum/$b_sum" || { result FAIL fixtures "a=$dev_a b=$dev_b x=$dev_x o=$dev_o p=$dev_p"; exit 1; }
 
 # A hostile name that must come out escaped, on a device the scoped user may see.
@@ -119,8 +123,9 @@ login() { # login <user> -> cookie jar $WORK/<user>.jar
 }
 get() { curl -s -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
 code() { curl -s -o /dev/null -w '%{http_code}' -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
-# A graph request answers with an image either way. Cacti draws a refusal or an
-# RRDtool error as a 450x200 PNG; the plugin's graphs have a 600 pixel canvas.
+# A graph request answers with an image either way. Cacti draws a refusal, an
+# RRDtool error or a missing RRD file as a 450x200 PNG; the plugin's graphs have
+# a 600 pixel canvas.
 cat > "$WORK/graph_ok.sh" <<'X'
 #!/bin/sh
 f=$(mktemp)

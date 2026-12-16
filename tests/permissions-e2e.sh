@@ -119,12 +119,15 @@ login() { # login <user> -> cookie jar $WORK/<user>.jar
 }
 get() { curl -s -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
 code() { curl -s -o /dev/null -w '%{http_code}' -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
-# A graph request answers with an image either way; a denied one is a small "GRAPH ACCESS DENIED" image.
+# A graph request answers with an image either way. Cacti draws a refusal or an
+# RRDtool error as a 450x200 PNG; the plugin's graphs have a 600 pixel canvas.
 cat > "$WORK/graph_ok.sh" <<'X'
 #!/bin/sh
 f=$(mktemp)
 curl -s -b "$1" -o "$f" "$2"
 size=$(wc -c < "$f")
+dims=$(od -An -tx1 -j16 -N8 "$f" | tr -d ' \n')
+[ "$dims" = 000001c2000000c8 ] && { rm -f "$f"; exit 1; }
 if [ "$size" -gt 1500 ] && { head -c 400 "$f" | grep -q '<svg' || head -c 4 "$f" | tail -c 3 | grep -q PNG; }; then rm -f "$f"; exit 0; fi
 rm -f "$f"
 exit 1

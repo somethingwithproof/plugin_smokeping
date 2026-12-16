@@ -122,7 +122,7 @@ final class ObservationRepository {
 	 * different target path that reused the same numeric id.
 	 *
 	 * @param array<int, int> $remap   old target_id => new target_id for targets whose id changed
-	 * @param list<int>       $dropIds old target_ids whose target is absent from the replicated set
+	 * @param list<int>       $dropIds IDs whose cached readings have no matching target identity
 	 * @return bool true when reconciliation succeeded or the observation table is absent
 	 */
 	public function reconcileTargetIds(array $remap, array $dropIds): bool {
@@ -130,8 +130,10 @@ final class ObservationRepository {
 			return true;
 		}
 
-		if (!db_table_exists('plugin_smokeping_observation', true, $this->connection)) {
-			return true;
+		$exists = (new Schema($this->connection))->tableExists('plugin_smokeping_observation');
+
+		if ($exists !== true) {
+			return $exists === false;
 		}
 
 		$sourceIds = array_values(array_unique(array_filter(array_map('intval', array_keys($remap)), static fn (int $id): bool => $id > 0)));
@@ -144,9 +146,17 @@ final class ObservationRepository {
 			return true;
 		}
 
-		db_begin_transaction($this->connection);
+		$started = false;
 
 		try {
+			// Cacti 1.2.31 checks the default connection's transaction state
+			// before committing. Keep the collector's transaction on its PDO.
+			$started = $this->connection === false ? db_begin_transaction(false) : $this->connection->beginTransaction();
+
+			if (!$started) {
+				throw new \RuntimeException('Failed to start remote observation reconciliation.');
+			}
+
 			$preserved = [];
 
 			if ($sourceIds !== []) {
@@ -200,10 +210,21 @@ final class ObservationRepository {
 				}
 			}
 
-			db_commit_transaction($this->connection);
+			$committed = $this->connection === false ? db_commit_transaction(false) : $this->connection->commit();
+
+			if (!$committed) {
+				throw new \RuntimeException('Failed to commit remote observation reconciliation.');
+			}
 		} catch (\Throwable $e) {
-			db_rollback_transaction($this->connection);
-			Log::error('Remote observation reconciliation rolled back: ' . $e->getMessage());
+			if ($started) {
+				if ($this->connection === false) {
+					db_rollback_transaction(false);
+				} elseif ($this->connection->inTransaction()) {
+					$this->connection->rollBack();
+				}
+			}
+
+			Log::error('Remote observation reconciliation failed: ' . $e->getMessage());
 
 			return false;
 		}

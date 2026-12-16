@@ -95,8 +95,8 @@ $GLOBALS['__smokeping_db_cell'] = 0;
 
 if (!function_exists('db_fetch_cell_prepared')) {
 	function db_fetch_cell_prepared($sql, $params = [], $col_name = '', $log = true, $db_conn = false, $log_function = null) {
-		// A callable answers each query: fn (string $sql, array $params).
-		return is_callable($GLOBALS['__smokeping_db_cell']) ? ($GLOBALS['__smokeping_db_cell'])($sql, $params) : $GLOBALS['__smokeping_db_cell'];
+		// A callable may distinguish remote collectors by their connection.
+		return is_callable($GLOBALS['__smokeping_db_cell']) ? ($GLOBALS['__smokeping_db_cell'])($sql, $params, $db_conn) : $GLOBALS['__smokeping_db_cell'];
 	}
 }
 

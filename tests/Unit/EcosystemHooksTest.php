@@ -673,8 +673,10 @@ describe('CascProvider (casc_register_providers)', function () {
 
 describe('RemoteReplication (replicate_out)', function () {
 	afterEach(function () {
-		$GLOBALS['__smokeping_db_assoc']   = [];
-		$GLOBALS['__smokeping_db_queries'] = [];
+		$GLOBALS['__smokeping_db_assoc']        = [];
+		$GLOBALS['__smokeping_db_queries']      = [];
+		$GLOBALS['__smokeping_db_cell']         = 0;
+		$GLOBALS['__smokeping_db_table_exists'] = true;
 	});
 
 	it('replicates only poller-scoped configuration tables for remote pollers and skips local poller 1', function () {
@@ -723,6 +725,88 @@ describe('RemoteReplication (replicate_out)', function () {
 		expect(array_keys($captured))->toHaveCount(4);
 	});
 
+	it('discards untraceable readings when target IDs return after an empty sync', function () {
+		expect(RemoteReplication::planTargetReconciliation([], [
+			['id' => 5, 'poller_id' => 2, 'path' => 'Remote/new'],
+		]))->toBe(['remap' => [], 'drop' => [5]]);
+
+		// Known identities keep their readings, including a move to a previously unused ID.
+		expect(RemoteReplication::planTargetReconciliation(
+			[
+				5 => ['poller_id' => 2, 'path' => 'Remote/new'],
+				6 => ['poller_id' => 2, 'path' => 'Remote/moved'],
+			],
+			[
+				['id' => 5, 'poller_id' => 2, 'path' => 'Remote/new'],
+				['id' => 7, 'poller_id' => 2, 'path' => 'Remote/moved'],
+				['id' => 8, 'poller_id' => 2, 'path' => 'Remote/another'],
+			]
+		))->toBe(['remap' => [6 => 7], 'drop' => [8]]);
+	});
+
+	it('checks both tables on the selected collector even if another collector had neither', function () {
+		$empty = $this->createStub(PDO::class);
+		$live  = $this->createMock(PDO::class);
+		$live->expects($this->once())->method('beginTransaction')->willReturn(true);
+		$live->expects($this->once())->method('commit')->willReturn(true);
+
+		$GLOBALS['__smokeping_db_table_exists'] = false;
+		$GLOBALS['__smokeping_db_cell']         = static fn (string $sql, array $params, PDO $connection): string => $connection === $live ? '1' : '0';
+		$GLOBALS['__smokeping_db_assoc']        = [['id' => 5, 'poller_id' => 3, 'path' => 'Remote/same']];
+		$GLOBALS['__smokeping_db_exec']         = [];
+
+		expect((new TargetRepository($empty))->identityMap())->toBe([])
+			->and((new TargetRepository($live))->identityMap())->toBe([5 => ['poller_id' => 3, 'path' => 'Remote/same']])
+			->and((new ObservationRepository($empty))->reconcileTargetIds([], [7]))->toBeTrue()
+			->and($GLOBALS['__smokeping_db_exec'])->toBe([])
+			->and((new ObservationRepository($live))->reconcileTargetIds([], [7]))->toBeTrue()
+			->and(array_column($GLOBALS['__smokeping_db_exec'], 'params'))->toContain([7]);
+	});
+
+	it('leaves an existing transaction on the collector untouched', function () {
+		$remote = $this->createMock(PDO::class);
+		$remote->method('beginTransaction')->willThrowException(new PDOException('Already in a transaction'));
+		$remote->method('inTransaction')->willReturn(true);
+		$remote->expects($this->never())->method('commit');
+		$remote->expects($this->never())->method('rollBack');
+		$GLOBALS['__smokeping_db_cell'] = 1;
+		$GLOBALS['__smokeping_db_exec'] = [];
+
+		expect((new ObservationRepository($remote))->reconcileTargetIds([], [7]))->toBeFalse()
+			->and($GLOBALS['__smokeping_db_exec'])->toBe([]);
+	});
+
+	it('reports a failed collector commit and rolls back its own transaction', function () {
+		$remote = $this->createMock(PDO::class);
+		$remote->method('beginTransaction')->willReturn(true);
+		$remote->method('inTransaction')->willReturn(true);
+		$remote->expects($this->once())->method('commit')->willReturn(false);
+		$remote->expects($this->once())->method('rollBack')->willReturn(true);
+		$GLOBALS['__smokeping_db_cell'] = 1;
+		$GLOBALS['__smokeping_db_exec'] = [];
+
+		expect((new ObservationRepository($remote))->reconcileTargetIds([], [7]))->toBeFalse();
+	});
+
+	it('refuses replication when either table lookup fails', function (string $unreadable) {
+		$GLOBALS['__smokeping_db_exec']  = [];
+		$GLOBALS['__smokeping_db_cell']  = static fn (string $sql, array $params): int|false => $params[0] === $unreadable ? false : 1;
+		$GLOBALS['__smokeping_db_assoc'] = static fn (string $sql): array => str_contains($sql, 'FROM plugin_smokeping_target WHERE')
+			? [['id' => 5, 'poller_id' => 2, 'path' => 'Remote/new']]
+			: [];
+
+		$replicated  = [];
+		$replication = new RemoteReplication(new TargetRepository(false), new ObjectRepository(false));
+		$replication->handle(
+			['remote_poller_id' => 2, 'rcnn_id' => $this->createStub(PDO::class)],
+			static function ($connection, array $rows, string $table) use (&$replicated): void {
+				$replicated[] = $table;
+			}
+		);
+
+		expect($replicated)->toBe([])->and($GLOBALS['__smokeping_db_exec'])->toBe([]);
+	})->with(['plugin_smokeping_target', 'plugin_smokeping_observation']);
+
 	it('reconciles swapped or colliding remote target IDs before replacing remote tables and refuses on error', function () {
 		// Pure planning checks
 		expect(RemoteReplication::planTargetReconciliation(
@@ -743,7 +827,7 @@ describe('RemoteReplication (replicate_out)', function () {
 		))->toBe(['remap' => [5 => 6, 6 => 5], 'drop' => [7]]);
 
 		// End-to-end handle(): swapped IDs remap cached observations before calling replicator
-		$GLOBALS['__smokeping_db_table_exists'] = true;
+		$GLOBALS['__smokeping_db_cell']         = 1;
 		$GLOBALS['__smokeping_db_exec']         = [];
 		$GLOBALS['__smokeping_db_fail']         = null;
 		$GLOBALS['__smokeping_db_assoc']        = static function (string $sql, array $params): array {

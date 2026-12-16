@@ -332,8 +332,10 @@ final class TargetRepository {
 	 * @return array<int, array{poller_id: int, path: string}>|null
 	 */
 	public function identityMap(): ?array {
-		if (!db_table_exists('plugin_smokeping_target', true, $this->connection)) {
-			return [];
+		$exists = (new Schema($this->connection))->tableExists('plugin_smokeping_target');
+
+		if ($exists !== true) {
+			return $exists === false ? [] : null;
 		}
 
 		$raw = db_fetch_assoc_prepared('SELECT id, poller_id, path FROM plugin_smokeping_target', [], true, $this->connection);

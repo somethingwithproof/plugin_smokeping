@@ -271,13 +271,20 @@ final class Schema {
 	}
 
 	/**
-	 * Table exists.
+	 * Check this connection directly. Cacti 1.2.31's db_table_exists()
+	 * cache can share results between different collectors' PDO handles.
 	 *
 	 * @param string $table Table.
-	 * @return bool
+	 * @return bool|null null if the lookup failed
 	 */
-	private function tableExists(string $table): bool {
-		return db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table], '', true, $this->connection) > 0;
+	public function tableExists(string $table): ?bool {
+		$count = db_fetch_cell_prepared('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table], '', true, $this->connection);
+
+		return match ($count) {
+			0, '0' => false,
+			1, '1' => true,
+			default => null,
+		};
 	}
 
 	/**

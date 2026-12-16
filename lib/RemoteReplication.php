@@ -102,7 +102,11 @@ final class RemoteReplication {
 			}
 		}
 
-		return ['remap' => $remap, 'drop' => $drop];
+		// An empty sync can leave cached readings without a target row. Only
+		// a known identity or a remap can establish who owns those readings.
+		$unknownIds = array_diff_key($incomingById, $remoteIdentities, array_flip($remap));
+
+		return ['remap' => $remap, 'drop' => array_merge($drop, array_keys($unknownIds))];
 	}
 
 	/**

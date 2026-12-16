@@ -96,5 +96,7 @@ it('scopes RemoteReplication payloads by poller and reconciles swapped or collid
 		->and($res['reconciled'])->toBeTrue()
 		->and($res['obs_after_at_idA'])->toEqual(['loss' => 4.0, 'median' => 0.022, 'revision' => 'beta'])
 		->and($res['obs_after_at_idB'])->toEqual(['loss' => 2.0, 'median' => 0.011, 'revision' => 'alpha'])
-		->and($res['obs_after_at_idR'])->toBeNull();
+		->and($res['obs_after_at_idR'])->toBeNull()
+		->and($res['pruned'])->toBeTrue()
+		->and($res['remaining_ids'])->toEqual([['target_id' => $res['idB']]]);
 });

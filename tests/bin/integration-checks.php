@@ -345,6 +345,12 @@ switch ($argument) {
 			];
 		}
 
+		// After an empty sync, the collector has no identities for the cached readings.
+		$returning = \Somethingwithproof\Smokeping\RemoteReplication::planTargetReconciliation([], [
+			['id' => $idA, 'poller_id' => 2, 'path' => 'Remote/replacement'],
+		]);
+		$pruned = $obsRepo->reconcileTargetIds($returning['remap'], $returning['drop']);
+
 		$result = [
 			'poller1_payload'   => $payloadPoller1,
 			'poller2_paths'     => array_column($payloadPoller2['plugin_smokeping_target'], 'path'),
@@ -358,6 +364,11 @@ switch ($argument) {
 			'obs_after_at_idA'  => $byId[$idA] ?? null,
 			'obs_after_at_idB'  => $byId[$idB] ?? null,
 			'obs_after_at_idR'  => $byId[$idR] ?? null,
+			'pruned'            => $pruned,
+			'remaining_ids'     => db_fetch_assoc_prepared(
+				'SELECT target_id FROM plugin_smokeping_observation WHERE target_id IN (?, ?)',
+				[$idA, $idB]
+			),
 		];
 
 		break;

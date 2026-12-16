@@ -79,6 +79,7 @@ provision() { php $P/cli/smokeping.php provision "$1" 2>&1; }
 out=$(provision Perm/a);   dev_a=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 a_sum=$(echo "$out" | sed -n 's/^Summary data source [0-9]* graph \([0-9]*\)$/\1/p'); a_smoke=$(echo "$out" | sed -n 's/^Data source [0-9]* graph \([0-9]*\)$/\1/p')
 a_ds=$(echo "$out" | sed -n 's/^Data source \([0-9]*\) graph [0-9]*$/\1/p')
+a_sds=$(echo "$out" | sed -n 's/^Summary data source \([0-9]*\) graph [0-9]*$/\1/p')
 out=$(provision Perm/b);   dev_b=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 b_sum=$(echo "$out" | sed -n 's/^Summary data source [0-9]* graph \([0-9]*\)$/\1/p'); b_smoke=$(echo "$out" | sed -n 's/^Data source [0-9]* graph \([0-9]*\)$/\1/p')
 b_ds=$(echo "$out" | sed -n 's/^Data source \([0-9]*\) graph [0-9]*$/\1/p')
@@ -90,7 +91,6 @@ out=$(provision Perm/plain); dev_p=$(echo "$out" | sed -n 's/^Created device \([
 [ -n "$dev_p" ] && php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("DELETE FROM plugin_smokeping_mapping WHERE host_id = ?", array((int) $argv[1]));' "$dev_p"
 # The poller creates the summary RRD file, and Cacti draws a notice until then.
 # Create it here, so that the summary graph requests below return a graph.
-a_sds=$(provision Perm/a | sed -n 's/^Summary data source \([0-9]*\) graph [0-9]*$/\1/p')
 [ -n "$a_sds" ] && php -r 'chdir("/cacti"); include("./include/cli_check.php"); include_once("./lib/rrd.php"); rrdtool_function_create((int) $argv[1], 0, false);' "$a_sds" >/dev/null
 [ -n "$dev_a" ] && [ -n "$a_smoke" ] && [ -n "$b_smoke" ] && [ -n "$dev_x" ] && [ -n "$dev_o" ] && [ -n "$dev_p" ] && result PASS fixtures "devices a=$dev_a b=$dev_b; smoke graphs $a_smoke/$b_smoke, summary graphs $a_sum/$b_sum" || { result FAIL fixtures "a=$dev_a b=$dev_b x=$dev_x o=$dev_o p=$dev_p"; exit 1; }
 

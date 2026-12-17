@@ -167,9 +167,27 @@ describe('Ecosystem hook registrations', function () {
 		smokeping_abilities_register($emptyReg);
 		expect(smokeping_doctor_register_checks(['mode' => 'run', 'plugin' => 'smokeping']))->toBe([])
 			->and(smokeping_doctor_register_debug_info(['plugin' => 'smokeping']))->toBe([])
-			->and(smokeping_api_register_resources([['collection' => 'keep']]))->toBe([])
+			->and(smokeping_api_register_resources([['collection' => 'keep']]))->toBe([['collection' => 'keep']])
 			->and(smokeping_casc_register_providers(['keep']))->toBe(['keep'])
 			->and(smokeping_replicate_out('not-array'))->toBe('not-array');
+	});
+
+	it('passes the resources other plugins registered through unchanged when it is disabled', function (mixed $resources) {
+		$GLOBALS['__operator_enabled'] = false;
+
+		expect(smokeping_api_register_resources($resources))->toBe($resources);
+	})->with([
+		'one foreign resource' => [[['plugin' => 'other', 'collection' => 'widgets']]],
+		'several resources'    => [[['collection' => 'a'], ['collection' => 'b']]],
+		'nothing registered'   => [[]],
+	]);
+
+	it('appends its own resource after the ones other plugins registered when it is enabled', function () {
+		$GLOBALS['__operator_enabled'] = true;
+
+		$resources = smokeping_api_register_resources([['plugin' => 'other', 'collection' => 'widgets']]);
+
+		expect(array_column($resources, 'collection'))->toBe(['widgets', 'smokepingTargets']);
 	});
 
 	it('redacts paths in doctor_register_debug_info, serves api_register_resources handlers, and ships schema YAML with zero cross-plugin imports', function () {

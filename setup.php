@@ -1063,11 +1063,13 @@ function smokeping_doctor_register_debug_info($context = array()) {
  * as plain arrays with zero cross-plugin PHP imports.
  *
  * @param mixed $resources
- * @return array<int, array<string, mixed>>
+ * @return mixed
  */
 function smokeping_api_register_resources($resources = array()) {
+	// The hook chain hands each plugin the list the previous one returned, so
+	// a disabled plugin passes it on rather than dropping other plugins' entries.
 	if (!smokeping_boot() || !api_plugin_is_enabled('smokeping')) {
-		return array();
+		return $resources;
 	}
 
 	return \Somethingwithproof\Smokeping\ApiResources::register($resources);

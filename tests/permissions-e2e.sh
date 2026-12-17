@@ -79,16 +79,30 @@ provision() { php $P/cli/smokeping.php provision "$1" 2>&1; }
 out=$(provision Perm/a);   dev_a=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 a_sum=$(echo "$out" | sed -n 's/^Summary data source [0-9]* graph \([0-9]*\)$/\1/p'); a_smoke=$(echo "$out" | sed -n 's/^Data source [0-9]* graph \([0-9]*\)$/\1/p')
 a_ds=$(echo "$out" | sed -n 's/^Data source \([0-9]*\) graph [0-9]*$/\1/p')
+a_sds=$(echo "$out" | sed -n 's/^Summary data source \([0-9]*\) graph [0-9]*$/\1/p')
 out=$(provision Perm/b);   dev_b=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 b_sum=$(echo "$out" | sed -n 's/^Summary data source [0-9]* graph \([0-9]*\)$/\1/p'); b_smoke=$(echo "$out" | sed -n 's/^Data source [0-9]* graph \([0-9]*\)$/\1/p')
 b_ds=$(echo "$out" | sed -n 's/^Data source \([0-9]*\) graph [0-9]*$/\1/p')
+b_sds=$(echo "$out" | sed -n 's/^Summary data source \([0-9]*\) graph [0-9]*$/\1/p')
 out=$(provision Perm/xss); dev_x=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 out=$(provision Perm/old); dev_o=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 # A device with graphs but no mapping, for the graph-button check: provision a
 # target, then drop only its mapping row.
 out=$(provision Perm/plain); dev_p=$(echo "$out" | sed -n 's/^Created device \([0-9]*\)$/\1/p')
 [ -n "$dev_p" ] && php -r 'chdir("/cacti"); include("./include/cli_check.php"); db_execute_prepared("DELETE FROM plugin_smokeping_mapping WHERE host_id = ?", array((int) $argv[1]));' "$dev_p"
-[ -n "$dev_a" ] && [ -n "$a_smoke" ] && [ -n "$b_smoke" ] && [ -n "$dev_x" ] && [ -n "$dev_o" ] && [ -n "$dev_p" ] && result PASS fixtures "devices a=$dev_a b=$dev_b; smoke graphs $a_smoke/$b_smoke, summary graphs $a_sum/$b_sum" || { result FAIL fixtures "a=$dev_a b=$dev_b x=$dev_x o=$dev_o p=$dev_p"; exit 1; }
+# The poller creates the summary RRD file, and Cacti draws a notice until then.
+# Create both files so an RRD setup failure cannot satisfy a denied-access check.
+for summary_ds in "$a_sds" "$b_sds"; do
+	if [ -z "$summary_ds" ]; then
+		result FAIL summary-rrd 'summary data source ID is missing'
+		exit 1
+	fi
+	if ! php -r 'chdir("/cacti"); include("./include/cli_check.php"); include_once("./lib/rrd.php"); rrdtool_function_create((int) $argv[1], 0, false);' "$summary_ds" >/dev/null; then
+		result FAIL summary-rrd "could not create summary RRD for data source $summary_ds"
+		exit 1
+	fi
+done
+[ -n "$dev_a" ] && [ -n "$dev_b" ] && [ -n "$a_smoke" ] && [ -n "$b_smoke" ] && [ -n "$dev_x" ] && [ -n "$dev_o" ] && [ -n "$dev_p" ] && result PASS fixtures "devices a=$dev_a b=$dev_b; smoke graphs $a_smoke/$b_smoke, summary graphs $a_sum/$b_sum" || { result FAIL fixtures "a=$dev_a b=$dev_b x=$dev_x o=$dev_o p=$dev_p"; exit 1; }
 
 # A hostile name that must come out escaped, on a device the scoped user may see.
 $L update_target 'Perm/xss|title|<img src=x onerror=alert(1)>' >/dev/null
@@ -119,12 +133,16 @@ login() { # login <user> -> cookie jar $WORK/<user>.jar
 }
 get() { curl -s -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
 code() { curl -s -o /dev/null -w '%{http_code}' -b "$WORK/$1.jar" -c "$WORK/$1.jar" "$BASE/$2"; }
-# A graph request answers with an image either way; a denied one is a small "GRAPH ACCESS DENIED" image.
+# A graph request answers with an image either way. Cacti draws a refusal, an
+# RRDtool error or a missing RRD file as a 450x200 PNG; the plugin's graphs have
+# a 600 pixel canvas.
 cat > "$WORK/graph_ok.sh" <<'X'
 #!/bin/sh
 f=$(mktemp)
 curl -s -b "$1" -o "$f" "$2"
 size=$(wc -c < "$f")
+dims=$(od -An -tx1 -j16 -N8 "$f" | tr -d ' \n')
+[ "$dims" = 000001c2000000c8 ] && { rm -f "$f"; exit 1; }
 if [ "$size" -gt 1500 ] && { head -c 400 "$f" | grep -q '<svg' || head -c 4 "$f" | tail -c 3 | grep -q PNG; }; then rm -f "$f"; exit 0; fi
 rm -f "$f"
 exit 1
@@ -168,6 +186,7 @@ check admin-inventory-lists-unmapped "Perm/u with an Add to Cacti link" sh -c 'e
 check admin-health-page "health table" sh -c 'echo "$1" | grep -q "SmokePing Health"' x "$(get admin $HEALTH)"
 check admin-smoke-graph-image "graph $a_smoke" is_graph admin "graph_image.php?local_graph_id=$a_smoke&graph_start=-3600&graph_end=0"
 check admin-summary-graph-image "graph $a_sum" is_graph admin "graph_image.php?local_graph_id=$a_sum&graph_start=-3600&graph_end=0"
+check admin-other-summary-graph-image "graph $b_sum" is_graph admin "graph_image.php?local_graph_id=$b_sum&graph_start=-3600&graph_end=0"
 check admin-data-source-page "data source $a_ds" sh -c 'echo "$1" | grep -q "Perm/a"' x "$(get admin "data_sources.php?action=ds_edit&id=$a_ds")"
 
 # ---- administrator whose device permissions are limited ----

@@ -25,7 +25,7 @@
 # For SmokePing 2.7.3 (ubuntu:22.04), 2.8.2 (debian:13) and 2.9.0 (fedora:45)
 # the oracle and the PHP parser read the same files at the same paths: the
 # generated valid, broken and 10,000-target configurations, each
-# distribution's packaged configurations, and tests/Fixtures/inventory.conf.
+# distribution's packaged configurations, and tests/fixtures/inventory.conf.
 # Valid files must give the same inventory field for field; broken ones must
 # be refused by both, naming the same line wherever SmokePing names one.
 #
@@ -46,7 +46,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PLUGIN":/p:ro -v "$WORK":/w "$PH
 	php /p/tests/oracle/generate.php --seed="${SEED:-20261113}" --valid="${VALID:-1000}" --broken="${BROKEN:-200}" --big="${BIG:-10000}" /w/gen
 
 # The fixture, with the files SmokePing's parser checks for.
-sed "s#@DIR@#/w/gen/env#g" "$PLUGIN/tests/Fixtures/inventory.conf" > "$WORK/gen/fixture.conf"
+sed "s#@DIR@#/w/gen/env#g" "$PLUGIN/tests/fixtures/inventory.conf" > "$WORK/gen/fixture.conf"
 cp "$WORK/gen/env/fping" "$WORK/gen/env/dig"
 echo /w/gen/fixture.conf > "$WORK/gen/fixture.list"
 

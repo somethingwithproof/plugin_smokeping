@@ -45,7 +45,7 @@ use Somethingwithproof\Smokeping\TholdGenerator;
 use Somethingwithproof\Smokeping\TholdTranslator;
 use Somethingwithproof\Smokeping\ViewPage;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 describe('CsvExporter (RFC 4180 + formula neutralization)', function () {
 	it('neutralizes leading formula trigger characters', function (string $input, string $expected) {

@@ -29,7 +29,7 @@ use Somethingwithproof\Smokeping\TargetFilter;
 use Somethingwithproof\Smokeping\TargetRepository;
 use Somethingwithproof\Smokeping\ViewPage;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 // Pest uses Composer's binary proxy, whereas PHPUnit's isolated runner
 // looks for the PHPUnit executable's constant to load the same dependencies.

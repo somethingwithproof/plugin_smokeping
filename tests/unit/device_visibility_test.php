@@ -17,7 +17,7 @@
  * more details.
  */
 
-require_once __DIR__ . '/../Support/OperatorStubs.php';
+require_once __DIR__ . '/../support/OperatorStubs.php';
 
 // A small model of Cacti 1.2's device permissions. Devices 1 and 2 are
 // enabled; device 3 is disabled. A user either has simple device permissions

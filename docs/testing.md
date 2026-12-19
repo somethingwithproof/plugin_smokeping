@@ -34,7 +34,7 @@ The defaults describe the maintainer's machine: the network `cpt`, the MariaDB c
 | `E2E_NETWORK` | `cpt` | The Docker network the containers join |
 | `E2E_DB_HOST` | `cpt-db` | MariaDB's host name on that network |
 | `E2E_MARIADB_IMAGE` | `mariadb:10.11` | The image whose client administers the database |
-| `CACTI_CORE` | `../plugin-test-ws/cores/1.2.31` | The Cacti tree. A tree without `include/config.php` gets `tests/Fixtures/e2e-config.php` for the run |
+| `CACTI_CORE` | `../plugin-test-ws/cores/1.2.31` | The Cacti tree. A tree without `include/config.php` gets `tests/fixtures/e2e-config.php` for the run |
 | `DB_ENV` | `../plugin-test-ws/docker/db.env` | An env file with `MARIADB_ROOT_PASSWORD`, `MARIADB_USER`, `MARIADB_PASSWORD`. When it does not exist, the same three variables are read from the environment |
 | `SP_DB_NAME` | one per runner | The disposable database, which must start with `smokeping_` |
 | `PLUGIN_SOURCE` | `../plugin-test-ws/cacti/plugins` | A directory with `thold/` and `maint/`, for the alert runner |

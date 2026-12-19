@@ -24,7 +24,7 @@
 #
 # Scenarios scripted elsewhere: maintenance start and expiry
 # (tests/alert-e2e.sh: maint-suppresses-notification and alert-after-maint)
-# and an interrupted plugin upgrade (tests/Integration/LifecycleTest.php).
+# and an interrupted plugin upgrade (tests/integration/lifecycle_test.php).
 # An interrupted upgrade of managed configuration needs managed mode (M5).
 #
 # Prints one RESULT line per check and exits non-zero on any failure.

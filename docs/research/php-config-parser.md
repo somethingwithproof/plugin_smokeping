@@ -23,7 +23,7 @@ Inputs:
 - **1,000 valid configurations** from `tests/oracle/generate.php`, seed 20261113. Each has random target trees up to five levels deep with menus, titles, `host` (including multi-host `/` targets, which are left out), probes and sub-probes of FPing, FPing6, DNS, TCPPing, Curl, TraceroutePing and DismanPing with step and pings overrides, `concurrentprobes`, `slaves` and `nomasterpoll`, a Slaves section, the Database table, comments, blank lines, CRLF line ends, continuation lines, and `@include` of files in the same directory and in subdirectories.
 - **201 broken configurations**: a valid configuration with one of 23 faults (unknown section, nesting, a repeated section or variable, an unknown variable, pings below 3, step 0, an undefined probe, a probe after the host, a bad section name, bad `nomasterpoll` and `slaves` values, a short or invalid Database table row, a variable before any section or in Probes, an error on a continuation line, an unknown probe module, a width below 10, a missing mandatory variable, a missing include, an include from a subdirectory that is missing, pings in the Presentation section), plus one include cycle.
 - **One 10,000-target configuration**: 100 sections of 100 FPing targets.
-- **The fixture** `tests/Fixtures/inventory.conf`.
+- **The fixture** `tests/fixtures/inventory.conf`.
 - **Each distribution's packaged configurations**: `/etc/smokeping/config` on all three, and on Debian the six `config.*` examples in `/usr/share/doc/smokeping/examples`.
 
 ## Results

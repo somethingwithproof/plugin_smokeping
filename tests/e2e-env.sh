@@ -61,7 +61,7 @@ export DB_ENV
 # reads the database from the environment. Install it when the core has none,
 # and remove it at exit.
 if [ -n "${CACTI_CORE:-}" ] && [ ! -e "$CACTI_CORE/include/config.php" ]; then
-	cp "$PLUGIN/tests/Fixtures/e2e-config.php" "$CACTI_CORE/include/config.php"
+	cp "$PLUGIN/tests/fixtures/e2e-config.php" "$CACTI_CORE/include/config.php"
 	E2E_MADE="$E2E_MADE $CACTI_CORE/include/config.php"
 fi
 

@@ -43,7 +43,7 @@ PRELUDE='ini=$(php -r "echo PHP_CONFIG_FILE_PATH;")/php.ini; [ -f "$ini" ] || { 
 rm -rf "$WORK"/fx-imp-*
 FX="$WORK/fx-imp-$$"
 mkdir -p "$FX/data" "$FX/etc"
-cp -R "$HERE/Fixtures/import/." "$FX/etc/"
+cp -R "$HERE/fixtures/import/." "$FX/etc/"
 
 made=
 [ -e "$CACTI_CORE/rra/smokeping" ] || made="$made $CACTI_CORE/rra/smokeping"

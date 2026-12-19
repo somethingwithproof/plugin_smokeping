@@ -21,7 +21,7 @@ use Somethingwithproof\Smokeping\Schema;
 
 /**
  * Schema migrations against the recording database stubs of
- * bootstrap-unit.php. tests/Integration/LifecycleTest.php runs them on
+ * bootstrap-unit.php. tests/integration/lifecycle_test.php runs them on
  * MariaDB.
  */
 
@@ -115,7 +115,7 @@ describe('Schema::migrate to versions 5 and 6', function () {
 	});
 
 	it('upgrades cleanly and idempotently from prior main schema via plugin_smokeping_upgrade()', function () {
-		require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+		require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 		$versionInfo            = plugin_smokeping_version();
 		$registeredHooks        = [];

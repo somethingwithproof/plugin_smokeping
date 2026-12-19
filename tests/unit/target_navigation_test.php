@@ -28,7 +28,7 @@ use Somethingwithproof\Smokeping\TargetNavigation;
 use Somethingwithproof\Smokeping\TargetRepository;
 use Somethingwithproof\Smokeping\ViewPage;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 it('renders native menu order and linked, expanded sections only for permitted destinations', function () {
 	$root = new SmokepingSection('Targets', 'Targets', '', 0);

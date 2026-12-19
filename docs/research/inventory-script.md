@@ -20,7 +20,7 @@ Step and pings follow SmokePing's own resolution: a target's `pings` overrides t
 
 | Check | Debian 13 (2.8.2) | Alpine 3.24 (2.9.0) | Fedora 44 (2.9.0) |
 |---|---|---|---|
-| Fixture config, unprivileged | identical to `tests/Fixtures/inventory.json` | identical | identical |
+| Fixture config, unprivileged | identical to `tests/fixtures/inventory.json` | identical | identical |
 | Broken config | exit 255, parser error with file and line | same | same |
 | Unreadable config | exit 13, `Permission denied` | same | same |
 | 10,000 targets | 1.14 s | 1.00 s | 1.10 s |

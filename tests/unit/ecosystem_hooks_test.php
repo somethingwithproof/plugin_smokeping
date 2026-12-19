@@ -37,7 +37,7 @@ use Somethingwithproof\Smokeping\Schema;
 use Somethingwithproof\Smokeping\Settings;
 use Somethingwithproof\Smokeping\TargetRepository;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 describe('Ecosystem hook registrations', function () {
 	afterEach(function () {

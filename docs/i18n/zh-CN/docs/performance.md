@@ -16,7 +16,7 @@
 <a id="arithmetic"></a>
 ## 计算
 
-10,000 条序列，每 300 秒 20 次 ping：平均约 667 包/秒，SmokePing RRD 约 33 次更新/秒；若读取器每步检查所有序列，则约 33 次 `lastupdate` 读取/秒。Cacti 对象为 260,000 行 `data_template_rrd`（每序列烟雾数据源 23 行、摘要 3 行）和 550,000 行图表项（每序列烟雾图 50 行、摘要图 5 行），脚本服务器轮询 10,000 个摘要数据源。下文发布测试使用 [#81](https://github.com/somethingwithproof/plugin_smokeping/issues/81) 之前的模板，并精确统计其行数：每个烟雾图 47 行，总计 520,000 行。#81 添加了标准差、am/s 和探针行项。确认界面计算相同数字，`tests/Unit/LoadEstimateTest.php` 将其与分发的模板核对。
+10,000 条序列，每 300 秒 20 次 ping：平均约 667 包/秒，SmokePing RRD 约 33 次更新/秒；若读取器每步检查所有序列，则约 33 次 `lastupdate` 读取/秒。Cacti 对象为 260,000 行 `data_template_rrd`（每序列烟雾数据源 23 行、摘要 3 行）和 550,000 行图表项（每序列烟雾图 50 行、摘要图 5 行），脚本服务器轮询 10,000 个摘要数据源。下文发布测试使用 [#81](https://github.com/somethingwithproof/plugin_smokeping/issues/81) 之前的模板，并精确统计其行数：每个烟雾图 47 行，总计 520,000 行。#81 添加了标准差、am/s 和探针行项。确认界面计算相同数字，`tests/unit/load_estimate_test.php` 将其与分发的模板核对。
 
 <a id="local-smoke-measurements"></a>
 ## 本地初步测量

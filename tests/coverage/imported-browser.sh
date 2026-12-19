@@ -10,8 +10,8 @@ plugin="$PWD/plugins/smokeping"
 mount="$PWD/rra/smokeping"
 fixture="$SP_COVERAGE_DIR/import"
 mkdir -p "$mount" "$fixture"
-cp -R "$plugin/tests/Fixtures/import/." "$fixture"
-sed "s|/etc/smokeping|$fixture|g" "$plugin/tests/Fixtures/import/config" > "$fixture/config"
+cp -R "$plugin/tests/fixtures/import/." "$fixture"
+sed "s|/etc/smokeping|$fixture|g" "$plugin/tests/fixtures/import/config" > "$fixture/config"
 with_coverage() {
     php -d "pcov.directory=$plugin" -d "auto_prepend_file=$plugin/tests/coverage/collect.php" "$@"
 }

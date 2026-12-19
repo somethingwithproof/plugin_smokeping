@@ -90,8 +90,8 @@ function sp_targets(string $text): array {
 
 describe('SmokepingConfigParser', function () {
 	it('reads the inventory fixture exactly as the Perl oracle printed it', function () {
-		$expected = json_decode(str_replace(['@DIR@', '@VERSION@'], ['/fx', ''], (string) file_get_contents(dirname(__DIR__) . '/Fixtures/inventory.json')), true);
-		$text     = str_replace('@DIR@', '/fx', (string) file_get_contents(dirname(__DIR__) . '/Fixtures/inventory.conf'));
+		$expected = json_decode(str_replace(['@DIR@', '@VERSION@'], ['/fx', ''], (string) file_get_contents(dirname(__DIR__) . '/fixtures/inventory.json')), true);
+		$text     = str_replace('@DIR@', '/fx', (string) file_get_contents(dirname(__DIR__) . '/fixtures/inventory.conf'));
 		$actual   = sp_parse($text);
 
 		ksort($expected);

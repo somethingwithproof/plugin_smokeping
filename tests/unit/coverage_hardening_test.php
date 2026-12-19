@@ -47,7 +47,7 @@ use Somethingwithproof\Smokeping\TargetMode;
 use Somethingwithproof\Smokeping\TargetPath;
 use Somethingwithproof\Smokeping\TargetRepository;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 if (!function_exists('form_dropdown')) {
 	function form_dropdown($form_name, $form_previous_value, $form_column_name, $form_column_id, $form_default_value, $form_none_entry, $form_previous_value_id) {
@@ -539,7 +539,7 @@ describe('Coverage hardening: repositories and setup.php hooks', function () {
 		expect($service->readerPollerId())->toBe(1)
 			->and($service->defaultTemplateId())->toBe(0);
 
-		$cfg            = (string) file_get_contents(dirname(__DIR__) . '/Fixtures/inventory.conf');
+		$cfg            = (string) file_get_contents(dirname(__DIR__) . '/fixtures/inventory.conf');
 		[$inv, $digest] = $service->read($cfg, 'upload.conf');
 		expect($inv->targets)->not->toBe([])
 			->and($digest)->not->toBe('');

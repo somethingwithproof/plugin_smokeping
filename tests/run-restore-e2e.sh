@@ -61,7 +61,7 @@ docker run --rm -v "$PLUGIN":/p:ro -v "$R/src-config":/c -v "$R/src-data":/d "$E
 	mkdir -p /c/cache /c/run
 	touch /c/smokemail /c/tmail /c/basepage.html /c/secrets
 	printf "#!/bin/sh\n" > /c/fping; cp /c/fping /c/dig; chmod 755 /c/fping /c/dig
-	sed "s#@DIR@#/srv/smokeping-config#g; s#/srv/smokeping-config/data#/cacti/rra/smokeping#" /p/tests/Fixtures/inventory.conf > /c/config
+	sed "s#@DIR@#/srv/smokeping-config#g; s#/srv/smokeping-config/data#/cacti/rra/smokeping#" /p/tests/fixtures/inventory.conf > /c/config
 	chmod -R a+rX /c; chmod 600 /c/secrets
 	php /p/tests/bin/make-fixture-rrds.php /d Europe/paris:300:20:normal Europe/paris~boston:300:20:partial Europe/berlin:60:10:stale Europe/berlin/core:60:10:never Slaves/remote~boston:300:20:delayed' >/dev/null 2>&1
 

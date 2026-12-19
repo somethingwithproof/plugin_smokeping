@@ -50,7 +50,7 @@ $L set_setting "smokeping_reader_budget=60" >/dev/null
 mkdir -p "$work/cache" "$work/run"
 touch "$work/smokemail" "$work/tmail" "$work/basepage.html" "$work/secrets"
 printf '#!/bin/sh\n' > "$work/fping"; cp "$work/fping" "$work/dig"; chmod 755 "$work/fping" "$work/dig"
-sed "s#@DIR@#$work#g; s#$work/data#$mount#" "$P/tests/Fixtures/inventory.conf" > "$work/config"
+sed "s#@DIR@#$work#g; s#$work/data#$mount#" "$P/tests/fixtures/inventory.conf" > "$work/config"
 chmod 600 "$work/secrets"
 
 trash_dir "$mount"

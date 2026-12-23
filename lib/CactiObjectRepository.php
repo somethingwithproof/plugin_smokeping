@@ -129,13 +129,15 @@ final class CactiObjectRepository {
 
 	/**
 	 * Point a summary data source at another series, the value of its input field.
+	 *
+	 * @return bool Whether the database accepted the change.
 	 */
-	public function setSummarySeries(int $localDataId, string $series): void {
-		db_execute_prepared("UPDATE data_input_data AS v
+	public function setSummarySeries(int $localDataId, string $series): bool {
+		return db_execute_prepared("UPDATE data_input_data AS v
 			INNER JOIN data_template_data AS d ON d.id = v.data_template_data_id
 			INNER JOIN data_input_fields AS f ON f.id = v.data_input_field_id
 			SET v.value = ?
-			WHERE d.local_data_id = ? AND f.data_name = 'series' AND f.input_output = 'in'", [$series, $localDataId], true, $this->connection);
+			WHERE d.local_data_id = ? AND f.data_name = 'series' AND f.input_output = 'in'", [$series, $localDataId], true, $this->connection) !== false;
 	}
 
 	/**

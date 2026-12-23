@@ -221,10 +221,23 @@ final class TargetActions {
 		include_once($this->coreLibrary . '/utility.php');
 
 		foreach ($this->objects->summariesOf($oldId) as $summary) {
-			$this->cacti->setSummarySeries($summary['local_data_id'], SummaryScript::series($newId, $summary['location']));
-			$this->objects->repoint($summary['local_data_id'], $newId, '');
+			if (!$this->cacti->setSummarySeries($summary['local_data_id'], SummaryScript::series($newId, $summary['location']))
+				|| !$this->objects->repoint($summary['local_data_id'], $newId, '')) {
+				Log::error(sprintf('Moving summary data source %d from %s to %s did not finish', $summary['local_data_id'], $old->path->value, $new->path->value));
+
+				// Not translated: only a database failure shows it.
+				$skipped[] = 'The database refused the change. Try again.';
+
+				continue;
+			}
+
 			push_out_host(0, $summary['local_data_id']);
 			$done[] = __('summary data source %d follows the new target', $summary['local_data_id'], 'smokeping');
+		}
+
+		// The same holds for a summary: it is found again by its old target.
+		if ($skipped !== []) {
+			return new ActionOutcome($subject, $hostId, $done, $skipped);
 		}
 
 		if ($hostId > 0) {

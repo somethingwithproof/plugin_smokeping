@@ -272,7 +272,8 @@ final class SmokeProvisioner {
 			|| !$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative)) {
 			Log::error(sprintf('Moving data source %d from %s to %s did not finish', $live['local_data_id'], $old->path->value, $new->path->value));
 
-			return ProvisionResult::skipped(__('The database refused the change. Try again.', 'smokeping'));
+			// Not translated: only a database failure shows it.
+			return ProvisionResult::skipped('The database refused the change. Try again.');
 		}
 
 		include_once($this->coreLibrary . '/variables.php');

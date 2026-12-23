@@ -93,6 +93,12 @@ describe('Re-linking a summary data source', function () {
 			->and(summary_relink_ran('UPDATE plugin_smokeping_relink'))->toBe(0)
 			->and(summary_relink_ran('DELETE FROM plugin_smokeping_mapping'))->toBe(0)
 			->and($GLOBALS['__smokeping_pushed_out'])->toBe([]);
+
+		// A summary is found again by its old target, so it must keep that
+		// target until its series has changed.
+		if ($refused === 'UPDATE data_input_data') {
+			expect(summary_relink_ran('UPDATE plugin_smokeping_object SET target_id'))->toBe(0);
+		}
 	})->with([
 		'its series'     => ['UPDATE data_input_data'],
 		'its new target' => ['UPDATE plugin_smokeping_object SET target_id'],

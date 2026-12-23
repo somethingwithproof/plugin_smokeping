@@ -339,18 +339,15 @@ final class SmokeProvisioner {
 		}
 
 		// Cacti reuses a device's existing data source for a data template unless
-		// the suggested values differ from it. The path does, so a second graph
-		// for the same device and another file gets a data source of its own,
-		// and the path and step are set by Cacti's own suggested-values step.
+		// a suggested value it accepts differs. Cacti 1.2.32 and later ignore a
+		// suggested path, so the name must tell the files apart. Otherwise this
+		// would repoint, and on failure remove, another target's data source.
 		$dataTemplateId = $this->cacti->dataTemplateOfGraphTemplate($templateId);
-		$dataSource     = ['data_source_path' => '<path_rra>/' . $relative, 'rrd_step' => $target->step];
-
-		// An archive has the same file as the live data source it is made
-		// beside, so the path alone would let Cacti reuse the live one; its
-		// own name makes the suggested values differ.
-		if ($state === ObjectRepository::ARCHIVED) {
-			$dataSource['name'] = '|host_description| - SmokePing (archived)';
-		}
+		$dataSource     = [
+			'name'             => self::dataSourceName($relative, $state === ObjectRepository::ARCHIVED),
+			'data_source_path' => '<path_rra>/' . $relative,
+			'rrd_step'         => $target->step,
+		];
 
 		$suggested      = [$templateId => ['data_template' => [$dataTemplateId => $dataSource]]];
 		$none           = [];
@@ -388,6 +385,20 @@ final class SmokeProvisioner {
 		$this->sizeNew($localGraphId, $relative);
 
 		return ProvisionResult::created($localDataId, $localGraphId);
+	}
+
+	/**
+	 * The name of a smoke data source, different for each RRD file.
+	 *
+	 * @param string $relative RRD file relative to the RRA directory.
+	 * @param bool $archived Whether the data source keeps a file SmokePing no longer uses.
+	 *
+	 * @return string A name within the 250 characters Cacti accepts.
+	 */
+	public static function dataSourceName(string $relative, bool $archived = false): string {
+		$prefix = '|host_description| - SmokePing ' . ($archived ? '(archived) ' : '');
+
+		return $prefix . (strlen($prefix . $relative) <= 250 ? $relative : hash('sha256', $relative));
 	}
 
 	/**

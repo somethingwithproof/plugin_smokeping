@@ -252,6 +252,8 @@ live_graph=${live%% *}; arch_graph=${arch%% *}
 case "$live" in *"<path_rra>/smokeping/Europe/newname.rrd") ok=1;; *) ok=0;; esac
 case "$arch" in *"<path_rra>/smokeping/Europe/oldname.rrd") ok2=1;; *) ok2=0;; esac
 [ "$ok" = 1 ] && [ "$ok2" = 1 ] && result PASS relink-paths "live -> newname, archived -> oldname" || result FAIL relink-paths "$out / $live / $arch"
+names=$(q "SELECT SUM(d.name = CONCAT('|host_description| - SmokePing ', IF(o.state = 'archived', '(archived) ', ''), o.rrd_path)) FROM plugin_smokeping_object o JOIN data_template_data d ON d.local_data_id = o.local_data_id JOIN plugin_smokeping_target t ON t.id = o.target_id WHERE (o.state = 'active' AND t.path = 'Europe/newname') OR (o.state = 'archived' AND t.path = 'Europe/oldname')" | jcell)
+[ "$names" = 2 ] && result PASS relink-names "each data source is named for its own file" || result FAIL relink-names "$names of 2 names match their file"
 [ "$($L render "${live_graph:-0}" | res)" = image ] && [ "$($L render "${arch_graph:-0}" | res)" = image ] && result PASS relink-both-graphable "both graphs render" || result FAIL relink-both-graphable "live $live_graph archived $arch_graph"
 
 # 4. File safety. Delete every plugin-created device and its data sources, then run maintenance.

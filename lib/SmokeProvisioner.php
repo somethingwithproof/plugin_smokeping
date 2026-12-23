@@ -259,6 +259,10 @@ final class SmokeProvisioner {
 		}
 
 		$this->cacti->pointDataSource($live['local_data_id'], '<path_rra>/' . $newRelative, $new->step);
+		// The old file may get a new data source later, so its name must be free.
+		include_once($this->coreLibrary . '/variables.php');
+		$this->cacti->nameDataSource($live['local_data_id'], self::dataSourceName($newRelative));
+		update_data_source_title_cache($live['local_data_id']);
 		$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative);
 
 		return ProvisionResult::created($live['local_data_id'], $live['local_graph_id']);
@@ -362,6 +366,15 @@ final class SmokeProvisioner {
 		}
 
 		$localDataId = $sources[0];
+
+		// Never repoint or remove a data source that another graph already uses.
+		if ($this->objects->owned([$localDataId]) !== []) {
+			Log::error(sprintf('Cacti reused data source %d for %s, which belongs to another smoke graph', $localDataId, $target->path->value));
+			include_once($this->coreLibrary . '/api_graph.php');
+			api_graph_remove($localGraphId);
+
+			return ProvisionResult::skipped(__('Cacti did not create the smoke graph.', 'smokeping'));
+		}
 
 		$this->cacti->pointDataSource($localDataId, '<path_rra>/' . $relative, $target->step);
 

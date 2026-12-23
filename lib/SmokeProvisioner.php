@@ -403,15 +403,18 @@ final class SmokeProvisioner {
 	/**
 	 * The name of a smoke data source, different for each RRD file.
 	 *
+	 * Cacti replaces |host_description| with up to 150 characters and stores the
+	 * result in a 255-character column. A path that would not fit is hashed.
+	 *
 	 * @param string $relative RRD file relative to the RRA directory.
 	 * @param bool $archived Whether the data source keeps a file SmokePing no longer uses.
 	 *
-	 * @return string A name within the 250 characters Cacti accepts.
+	 * @return string Name with the device placeholder.
 	 */
 	public static function dataSourceName(string $relative, bool $archived = false): string {
-		$prefix = '|host_description| - SmokePing ' . ($archived ? '(archived) ' : '');
+		$suffix = ' - SmokePing ' . ($archived ? '(archived) ' : '');
 
-		return $prefix . (strlen($prefix . $relative) <= 250 ? $relative : hash('sha256', $relative));
+		return '|host_description|' . $suffix . (strlen($suffix . $relative) <= 105 ? $relative : hash('sha256', $relative));
 	}
 
 	/**

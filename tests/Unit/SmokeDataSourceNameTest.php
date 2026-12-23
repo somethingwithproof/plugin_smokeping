@@ -33,10 +33,16 @@ test('an archive does not share its live data source name', function () {
 	expect(SmokeProvisioner::dataSourceName('a.rrd', true))->not->toBe(SmokeProvisioner::dataSourceName('a.rrd'));
 });
 
-test('long paths keep distinct names within the limit Cacti accepts', function () {
+test('long paths keep distinct names that fit with the longest device name', function () {
 	$base  = str_repeat('a', 240);
 	$one   = SmokeProvisioner::dataSourceName($base . '1.rrd', true);
 	$other = SmokeProvisioner::dataSourceName($base . '2.rrd', true);
+	$edge  = SmokeProvisioner::dataSourceName(str_repeat('b', 92));
+	$fits  = fn (string $name): bool => strlen(str_replace('|host_description|', str_repeat('d', 150), $name)) <= 255;
 
-	expect($one)->not->toBe($other)->and(strlen($one))->toBeLessThanOrEqual(250);
+	expect($one)->not->toBe($other)
+		->and($edge)->toContain(str_repeat('b', 92))
+		->and($fits($one))->toBeTrue()
+		->and($fits($other))->toBeTrue()
+		->and($fits($edge))->toBeTrue();
 });

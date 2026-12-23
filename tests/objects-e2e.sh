@@ -245,6 +245,10 @@ objects=$(q "SELECT id FROM plugin_smokeping_object WHERE state IN ('active', 'a
 
 # 3. Re-link keeps both histories graphable.
 php $P/cli/smokeping.php provision Europe/oldname >/dev/null 2>&1
+# A relink that stops halfway reports it, and running it again finishes the move.
+$L fail_object_updates >/dev/null
+stopped=$(php $P/cli/smokeping.php relink Europe/oldname Europe/newname 2>&1)
+$L allow_object_updates >/dev/null
 out=$(php $P/cli/smokeping.php relink Europe/oldname Europe/newname 2>&1)
 live=$(q "SELECT o.local_graph_id, d.data_source_path FROM plugin_smokeping_object o JOIN data_template_data d ON d.local_data_id = o.local_data_id JOIN plugin_smokeping_target t ON t.id = o.target_id WHERE o.state = 'active' AND t.path = 'Europe/newname'" | jcell)
 arch=$(q "SELECT o.local_graph_id, d.data_source_path FROM plugin_smokeping_object o JOIN data_template_data d ON d.local_data_id = o.local_data_id JOIN plugin_smokeping_target t ON t.id = o.target_id WHERE o.state = 'archived' AND t.path = 'Europe/oldname'" | jcell)
@@ -253,6 +257,8 @@ case "$live" in *"<path_rra>/smokeping/Europe/newname.rrd") ok=1;; *) ok=0;; esa
 case "$arch" in *"<path_rra>/smokeping/Europe/oldname.rrd") ok2=1;; *) ok2=0;; esac
 [ "$ok" = 1 ] && [ "$ok2" = 1 ] && result PASS relink-paths "live -> newname, archived -> oldname" || result FAIL relink-paths "$out / $live / $arch"
 dsname() { q "SELECT d.name FROM plugin_smokeping_object o JOIN data_template_data d ON d.local_data_id = o.local_data_id JOIN plugin_smokeping_target t ON t.id = o.target_id WHERE o.state = '$1' AND t.path = '$2'" | jcell; }
+kept=$(q "SELECT o.id FROM plugin_smokeping_object o JOIN plugin_smokeping_target t ON t.id = o.target_id WHERE o.state = 'archived' AND t.path = 'Europe/oldname'" | jcount)
+echo "$stopped" | grep -q '^SKIPPED: ' && [ "$ok" = 1 ] && [ "$kept" = 1 ] && result PASS relink-retry "the first attempt was refused, the second finished with one archive" || result FAIL relink-retry "$stopped / $out / $kept archives"
 names="$(dsname active Europe/newname), $(dsname archived Europe/oldname)"
 [ "$names" = "|host_description| - SmokePing smokeping/Europe/newname.rrd, |host_description| - SmokePing (archived) smokeping/Europe/oldname.rrd" ] && result PASS relink-names "each data source is named for its own file" || result FAIL relink-names "$names"
 [ "$($L render "${live_graph:-0}" | res)" = image ] && [ "$($L render "${arch_graph:-0}" | res)" = image ] && result PASS relink-both-graphable "both graphs render" || result FAIL relink-both-graphable "live $live_graph archived $arch_graph"

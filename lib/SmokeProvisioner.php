@@ -248,22 +248,35 @@ final class SmokeProvisioner {
 			return $newRelative;
 		}
 
-		$hostId      = $this->objects->hostOf($live['local_data_id']);
+		$oldRelative = $this->relativePath($old->path, $location);
 
-		// The archive keeps the old file, so it must exist before the live
-		// data source leaves it.
-		$archive = $this->create($old, $hostId, $location, $old->displayName() . ' (archived)', ObjectRepository::ARCHIVED);
-
-		if (!$archive->created) {
-			return $archive;
+		if ($oldRelative instanceof ProvisionResult) {
+			return $oldRelative;
 		}
 
-		$this->cacti->pointDataSource($live['local_data_id'], '<path_rra>/' . $newRelative, $new->step);
+		// The archive keeps the old file, so it must exist before the live data
+		// source leaves it. An earlier attempt may have created it already.
+		$kept = $this->objects->archived($old->id->value, $location, $oldRelative);
+
+		if ($kept === null || !in_array($kept['local_data_id'], $this->cacti->dataSourcesOfGraph($kept['local_graph_id']), true)) {
+			$hostId  = $this->objects->hostOf($live['local_data_id']);
+			$archive = $this->create($old, $hostId, $location, $old->displayName() . ' (archived)', ObjectRepository::ARCHIVED);
+
+			if (!$archive->created) {
+				return $archive;
+			}
+		}
+
 		// The old file may get a new data source later, so its name must be free.
+		if (!$this->cacti->pointDataSource($live['local_data_id'], '<path_rra>/' . $newRelative, $new->step, self::dataSourceName($newRelative))
+			|| !$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative)) {
+			Log::error(sprintf('Moving data source %d from %s to %s did not finish', $live['local_data_id'], $old->path->value, $new->path->value));
+
+			return ProvisionResult::skipped(__('The database refused the change. Try again.', 'smokeping'));
+		}
+
 		include_once($this->coreLibrary . '/variables.php');
-		$this->cacti->nameDataSource($live['local_data_id'], self::dataSourceName($newRelative));
 		update_data_source_title_cache($live['local_data_id']);
-		$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative);
 
 		return ProvisionResult::created($live['local_data_id'], $live['local_graph_id']);
 	}

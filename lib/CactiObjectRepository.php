@@ -422,20 +422,17 @@ final class CactiObjectRepository {
 	}
 
 	/**
-	 * Name a data source. update_data_source_title_cache() refreshes the lists.
+	 * Point a data source at an RRD file and give it the target's step.
 	 *
 	 * @param int $localDataId Local data id.
-	 * @param string $name Name.
+	 * @param string $dataSourcePath Data source path.
+	 * @param int $step Step in seconds.
+	 * @param string|null $name New name, or null to keep the current one.
+	 *
+	 * @return bool Whether the database accepted the change.
 	 */
-	public function nameDataSource(int $localDataId, string $name): void {
-		db_execute_prepared('UPDATE data_template_data SET name = ? WHERE local_data_id = ?', [$name, $localDataId], true, $this->connection);
-	}
-
-	/**
-	 * Point a data source at an RRD file and give it the target's step.
-	 */
-	public function pointDataSource(int $localDataId, string $dataSourcePath, int $step): void {
-		db_execute_prepared('UPDATE data_template_data SET data_source_path = ?, rrd_step = ? WHERE local_data_id = ?', [$dataSourcePath, $step, $localDataId], true, $this->connection);
+	public function pointDataSource(int $localDataId, string $dataSourcePath, int $step, ?string $name = null): bool {
+		return db_execute_prepared('UPDATE data_template_data SET data_source_path = ?, rrd_step = ?, name = COALESCE(?, name) WHERE local_data_id = ?', [$dataSourcePath, $step, $name, $localDataId], true, $this->connection) !== false;
 	}
 
 	/**

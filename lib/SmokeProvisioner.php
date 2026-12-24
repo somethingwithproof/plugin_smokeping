@@ -248,18 +248,36 @@ final class SmokeProvisioner {
 			return $newRelative;
 		}
 
-		$hostId      = $this->objects->hostOf($live['local_data_id']);
+		$oldRelative = $this->relativePath($old->path, $location);
 
-		// The archive keeps the old file, so it must exist before the live
-		// data source leaves it.
-		$archive = $this->create($old, $hostId, $location, $old->displayName() . ' (archived)', ObjectRepository::ARCHIVED);
-
-		if (!$archive->created) {
-			return $archive;
+		if ($oldRelative instanceof ProvisionResult) {
+			return $oldRelative;
 		}
 
-		$this->cacti->pointDataSource($live['local_data_id'], '<path_rra>/' . $newRelative, $new->step);
-		$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative);
+		// The archive keeps the old file, so it must exist before the live data
+		// source leaves it. An earlier attempt may have created it already.
+		$kept = $this->objects->archived($old->id->value, $location, $oldRelative);
+
+		if ($kept === null || !in_array($kept['local_data_id'], $this->cacti->dataSourcesOfGraph($kept['local_graph_id']), true)) {
+			$hostId  = $this->objects->hostOf($live['local_data_id']);
+			$archive = $this->create($old, $hostId, $location, $old->displayName() . ' (archived)', ObjectRepository::ARCHIVED);
+
+			if (!$archive->created) {
+				return $archive;
+			}
+		}
+
+		// The old file may get a new data source later, so its name must be free.
+		if (!$this->cacti->pointDataSource($live['local_data_id'], '<path_rra>/' . $newRelative, $new->step, self::dataSourceName($newRelative))
+			|| !$this->objects->repoint($live['local_data_id'], $new->id->value, $newRelative)) {
+			Log::error(sprintf('Moving data source %d from %s to %s did not finish', $live['local_data_id'], $old->path->value, $new->path->value));
+
+			// Not translated: only a database failure shows it.
+			return ProvisionResult::skipped('The database refused the change. Try again.');
+		}
+
+		include_once($this->coreLibrary . '/variables.php');
+		update_data_source_title_cache($live['local_data_id']);
 
 		return ProvisionResult::created($live['local_data_id'], $live['local_graph_id']);
 	}
@@ -339,18 +357,15 @@ final class SmokeProvisioner {
 		}
 
 		// Cacti reuses a device's existing data source for a data template unless
-		// the suggested values differ from it. The path does, so a second graph
-		// for the same device and another file gets a data source of its own,
-		// and the path and step are set by Cacti's own suggested-values step.
+		// a suggested value it accepts differs. Cacti 1.2.32 and later ignore a
+		// suggested path, so the name must tell the files apart. Otherwise this
+		// would repoint, and on failure remove, another target's data source.
 		$dataTemplateId = $this->cacti->dataTemplateOfGraphTemplate($templateId);
-		$dataSource     = ['data_source_path' => '<path_rra>/' . $relative, 'rrd_step' => $target->step];
-
-		// An archive has the same file as the live data source it is made
-		// beside, so the path alone would let Cacti reuse the live one; its
-		// own name makes the suggested values differ.
-		if ($state === ObjectRepository::ARCHIVED) {
-			$dataSource['name'] = '|host_description| - SmokePing (archived)';
-		}
+		$dataSource     = [
+			'name'             => self::dataSourceName($relative, $state === ObjectRepository::ARCHIVED),
+			'data_source_path' => '<path_rra>/' . $relative,
+			'rrd_step'         => $target->step,
+		];
 
 		$suggested      = [$templateId => ['data_template' => [$dataTemplateId => $dataSource]]];
 		$none           = [];
@@ -365,6 +380,15 @@ final class SmokeProvisioner {
 		}
 
 		$localDataId = $sources[0];
+
+		// Never repoint or remove a data source that another graph already uses.
+		if ($this->objects->owned([$localDataId]) !== []) {
+			Log::error(sprintf('Cacti reused data source %d for %s, which belongs to another smoke graph', $localDataId, $target->path->value));
+			include_once($this->coreLibrary . '/api_graph.php');
+			api_graph_remove($localGraphId);
+
+			return ProvisionResult::skipped(__('Cacti did not create the smoke graph.', 'smokeping'));
+		}
 
 		$this->cacti->pointDataSource($localDataId, '<path_rra>/' . $relative, $target->step);
 
@@ -388,6 +412,23 @@ final class SmokeProvisioner {
 		$this->sizeNew($localGraphId, $relative);
 
 		return ProvisionResult::created($localDataId, $localGraphId);
+	}
+
+	/**
+	 * The name of a smoke data source, different for each RRD file.
+	 *
+	 * Cacti replaces |host_description| with up to 150 characters and stores the
+	 * result in a 255-character column. A path that would not fit is hashed.
+	 *
+	 * @param string $relative RRD file relative to the RRA directory.
+	 * @param bool $archived Whether the data source keeps a file SmokePing no longer uses.
+	 *
+	 * @return string Name with the device placeholder.
+	 */
+	public static function dataSourceName(string $relative, bool $archived = false): string {
+		$suffix = ' - SmokePing ' . ($archived ? '(archived) ' : '');
+
+		return '|host_description|' . $suffix . (strlen($suffix . $relative) <= 105 ? $relative : hash('sha256', $relative));
 	}
 
 	/**

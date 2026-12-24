@@ -22,6 +22,8 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Fixed
 
+- Adding a second smoke graph to a device on Cacti 1.2.32 no longer takes over and then deletes the device's first smoke data source. New smoke data sources have the RRD file in their name, or its hash when the path is long.
+- Re-linking a target no longer closes the proposal when the database refuses to move a summary data source. The proposal stays open, so it can be confirmed again (#142).
 - Each remote collector checks its own target and observation tables during replication. A target ID reused after an empty sync can no longer show the previous target's readings (#55, #56).
 - The shipped template export put the summary input's values on the 30-ping smoke data template instead of the summary data template (#34).
 - The reader now starts on a remote data collector. `INFO` declares `remote_poller:1`, which Cacti 1.2.31 needs before it runs the `poller_bottom` hook on a remote poller (#86).

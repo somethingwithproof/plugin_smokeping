@@ -129,13 +129,15 @@ final class CactiObjectRepository {
 
 	/**
 	 * Point a summary data source at another series, the value of its input field.
+	 *
+	 * @return bool Whether the database accepted the change.
 	 */
-	public function setSummarySeries(int $localDataId, string $series): void {
-		db_execute_prepared("UPDATE data_input_data AS v
+	public function setSummarySeries(int $localDataId, string $series): bool {
+		return db_execute_prepared("UPDATE data_input_data AS v
 			INNER JOIN data_template_data AS d ON d.id = v.data_template_data_id
 			INNER JOIN data_input_fields AS f ON f.id = v.data_input_field_id
 			SET v.value = ?
-			WHERE d.local_data_id = ? AND f.data_name = 'series' AND f.input_output = 'in'", [$series, $localDataId], true, $this->connection);
+			WHERE d.local_data_id = ? AND f.data_name = 'series' AND f.input_output = 'in'", [$series, $localDataId], true, $this->connection) !== false;
 	}
 
 	/**
@@ -423,9 +425,16 @@ final class CactiObjectRepository {
 
 	/**
 	 * Point a data source at an RRD file and give it the target's step.
+	 *
+	 * @param int $localDataId Local data id.
+	 * @param string $dataSourcePath Data source path.
+	 * @param int $step Step in seconds.
+	 * @param string|null $name New name, or null to keep the current one.
+	 *
+	 * @return bool Whether the database accepted the change.
 	 */
-	public function pointDataSource(int $localDataId, string $dataSourcePath, int $step): void {
-		db_execute_prepared('UPDATE data_template_data SET data_source_path = ?, rrd_step = ? WHERE local_data_id = ?', [$dataSourcePath, $step, $localDataId], true, $this->connection);
+	public function pointDataSource(int $localDataId, string $dataSourcePath, int $step, ?string $name = null): bool {
+		return db_execute_prepared('UPDATE data_template_data SET data_source_path = ?, rrd_step = ?, name = COALESCE(?, name) WHERE local_data_id = ?', [$dataSourcePath, $step, $name, $localDataId], true, $this->connection) !== false;
 	}
 
 	/**

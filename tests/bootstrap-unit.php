@@ -79,7 +79,7 @@ $GLOBALS['__smokeping_purge_queue'] = [];
 $GLOBALS['__smokeping_db_exec']     = [];
 
 // Rows for any other SELECT, the queries asked, and the row a single-row
-// SELECT returns.
+// SELECT returns, or a closure that gives them from the SQL and parameters.
 $GLOBALS['__smokeping_db_assoc']   = [];
 if (!function_exists('get_allowed_graphs')) {
 	function get_allowed_graphs($where = '') {
@@ -128,7 +128,7 @@ if (!function_exists('db_fetch_row_prepared')) {
 	function db_fetch_row_prepared($sql, $params = [], $log = true, $db_conn = false, $log_function = null) {
 		$GLOBALS['__smokeping_db_queries'][] = ['sql' => $sql, 'params' => $params];
 
-		return $GLOBALS['__smokeping_db_row'];
+		return $GLOBALS['__smokeping_db_row'] instanceof Closure ? ($GLOBALS['__smokeping_db_row'])($sql, $params) : $GLOBALS['__smokeping_db_row'];
 	}
 }
 
@@ -143,6 +143,15 @@ if (!function_exists('db_execute_prepared')) {
 		$GLOBALS['__smokeping_db_exec'][] = ['sql' => $sql, 'params' => $params];
 
 		return $GLOBALS['__smokeping_db_fail'] === null || !str_contains($sql, $GLOBALS['__smokeping_db_fail']);
+	}
+}
+
+// Data sources whose poller cache was rebuilt.
+$GLOBALS['__smokeping_pushed_out'] = [];
+
+if (!function_exists('push_out_host')) {
+	function push_out_host($host_id, $local_data_id = 0, $data_template_id = 0) {
+		$GLOBALS['__smokeping_pushed_out'][] = (int) $local_data_id;
 	}
 }
 

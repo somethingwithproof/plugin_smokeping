@@ -71,6 +71,21 @@ final class ObjectRepository {
 	}
 
 	/**
+	 * The archive that already keeps this file for a target.
+	 *
+	 * @param int $targetId Target id.
+	 * @param string $location Location.
+	 * @param string $rrdPath Rrd path.
+	 *
+	 * @return array{local_data_id: int, local_graph_id: int}|null
+	 */
+	public function archived(int $targetId, string $location, string $rrdPath): ?array {
+		$row = db_fetch_row_prepared('SELECT local_data_id, local_graph_id FROM plugin_smokeping_object WHERE target_id = ? AND location = ? AND state = ? AND rrd_path = ?', [$targetId, $location, self::ARCHIVED, $rrdPath], true, $this->connection);
+
+		return is_array($row) && $row !== [] ? ['local_data_id' => Row::int($row, 'local_data_id'), 'local_graph_id' => Row::int($row, 'local_graph_id')] : null;
+	}
+
+	/**
 	 * Graphs for the visible page, keyed by target and observer. Prefer raw
 	 * history, falling back to a summary when the user can only see that graph.
 	 *
@@ -406,9 +421,11 @@ final class ObjectRepository {
 	 * @param int $localDataId Local data id.
 	 * @param int $targetId Target id.
 	 * @param string $rrdPath Rrd path.
+	 *
+	 * @return bool Whether the database accepted the change.
 	 */
-	public function repoint(int $localDataId, int $targetId, string $rrdPath): void {
-		db_execute_prepared('UPDATE plugin_smokeping_object SET target_id = ?, rrd_path = ? WHERE local_data_id = ?', [$targetId, $rrdPath, $localDataId], true, $this->connection);
+	public function repoint(int $localDataId, int $targetId, string $rrdPath): bool {
+		return db_execute_prepared('UPDATE plugin_smokeping_object SET target_id = ?, rrd_path = ? WHERE local_data_id = ?', [$targetId, $rrdPath, $localDataId], true, $this->connection) !== false;
 	}
 
 	/**

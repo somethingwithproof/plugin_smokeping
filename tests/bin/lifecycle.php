@@ -191,6 +191,16 @@ switch ($action) {
 		db_execute('DROP TRIGGER IF EXISTS smokeping_test_refuse_observation');
 
 		break;
+	case 'fail_object_updates':
+		// A trigger that refuses changes to the object map, to stop a relink halfway.
+		db_execute('DROP TRIGGER IF EXISTS smokeping_test_refuse_object');
+		db_execute("CREATE TRIGGER smokeping_test_refuse_object BEFORE UPDATE ON plugin_smokeping_object FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'refused by test'");
+
+		break;
+	case 'allow_object_updates':
+		db_execute('DROP TRIGGER IF EXISTS smokeping_test_refuse_object');
+
+		break;
 	case 'queue_purge':
 		// What rrdcleaner.php inserts when an administrator selects an unused file: path relative to rra_path.
 		list($file, $action) = explode('|', $argument);

@@ -15,7 +15,7 @@ REQ-TEST-010 ([#46](https://github.com/somethingwithproof/plugin_smokeping/issue
 | Interrupted reader | `tests/failure-e2e.sh` | Killed with SIGKILL mid-run: every cached row is a whole reading; the next run starts at once (Cacti detects the dead process) and completes all series |
 | Duplicate reader start | `tests/failure-e2e.sh` | The second start exits 0 and logs a note; one run is recorded; one cache row per series |
 | Maintenance start and expiry | `tests/alert-e2e.sh` (`maint-suppresses-notification`, `measurements-continue-in-maint`, `alert-after-maint`) | Notifications are suppressed in maintenance while the summary data source keeps being polled; the alert fires once maintenance ends if the threshold is still breached |
-| Interrupted upgrade (the plugin's own) | `tests/Integration/LifecycleTest.php` ("finishes an upgrade that was interrupted after creating only some tables") | The recorded version changes only after every step succeeds; the next run completes the upgrade |
+| Interrupted upgrade (the plugin's own) | `tests/integration/lifecycle_test.php` ("finishes an upgrade that was interrupted after creating only some tables") | The recorded version changes only after every step succeeds; the next run completes the upgrade |
 | Interrupted upgrade of managed configuration | not scripted | **Deferred to M5**: it needs managed mode, which writes SmokePing's configuration and does not exist in observe mode |
 
 Each script also checks that SmokePing's files are not changed by the scenarios (`smokeping-files-untouched`), which is the "no data loss" half of the requirement on the plugin's side: the plugin only reads them.
@@ -25,7 +25,7 @@ Each script also checks that SmokePing's files are not changed by the scenarios 
 ```sh
 sh tests/run-failure-e2e.sh <work-dir>      # all scenarios except maintenance and the upgrade
 sh tests/run-alert-e2e.sh <work-dir>        # stopped collector and maintenance, about three minutes
-sh tests/integ.sh ...                       # see tests/Integration for the upgrade scenarios
+sh tests/integ.sh ...                       # see tests/integration for the upgrade scenarios
 ```
 
 The failure script needs a Docker network with MariaDB (`cpt` by default), the `spm2-e2e` image (`tests/docker/Dockerfile`), and a Cacti 1.2.31 tree, like the other runners; [testing](testing.md#the-end-to-end-runners) lists the variables that change them. It prints one `RESULT` line per check and exits non-zero on any failure.

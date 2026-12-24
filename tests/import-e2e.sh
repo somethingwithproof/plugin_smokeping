@@ -20,7 +20,7 @@
 # graphs, and graph tree it creates, that the graphs render, that a second run
 # creates nothing, the refusals, and that SmokePing's files are never written.
 # Run from the Cacti root in the spm2-e2e container with this plugin at
-# plugins/smokeping, tests/Fixtures/import read-only at /etc/smokeping, the
+# plugins/smokeping, tests/fixtures/import read-only at /etc/smokeping, the
 # fixture RRD files read-only at rra/smokeping, and a disposable installed Cacti
 # database (see tests/run-import-e2e.sh):
 #

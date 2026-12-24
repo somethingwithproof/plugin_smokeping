@@ -21,7 +21,7 @@ use Somethingwithproof\Smokeping\OperatorPage;
 use Somethingwithproof\Smokeping\Pages;
 use Somethingwithproof\Smokeping\Schema;
 
-require_once __DIR__ . '/../Support/OperatorStubs.php';
+require_once __DIR__ . '/../support/OperatorStubs.php';
 require_once dirname(__DIR__, 2) . '/include/operator.php';
 
 beforeEach(function () {

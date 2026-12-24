@@ -27,7 +27,7 @@ use Somethingwithproof\Smokeping\SmokepingSection;
 use Somethingwithproof\Smokeping\TargetRepository;
 use Somethingwithproof\Smokeping\ViewPage;
 
-require_once dirname(__DIR__) . '/Support/OperatorStubs.php';
+require_once dirname(__DIR__) . '/support/OperatorStubs.php';
 
 it('compares observers in the overview and groups authorized individual graphs by detail period', function () {
 	$target = ['id' => 1, 'poller_id' => 1, 'path' => 'Regions/paris', 'host' => 'paris.example',

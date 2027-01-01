@@ -62,7 +62,7 @@ jobs:
         persist-credentials: false
 
     - name: Lint PHP 8.0 entry points
-      uses: somethingwithproof/.github/actions/plugin-lint@110dcf903fe4824a8844bc9c320ae3f99805f8f7 # v1.1.0
+      uses: somethingwithproof/.github/actions/plugin-lint@fcd18101a06ef985de4da8fd628675c26c36758b # v2.0.0
       with:
         paths: '*.php include/*.php scripts/*.php cli/*.php'
 
@@ -175,7 +175,7 @@ jobs:
     # at the same immutable revision the maintained plugins pin.
     - name: Install the locked Pest harness
       id: pest
-      uses: somethingwithproof/.github/actions/plugin-pest@110dcf903fe4824a8844bc9c320ae3f99805f8f7 # v1.1.0
+      uses: somethingwithproof/.github/actions/plugin-pest@fcd18101a06ef985de4da8fd628675c26c36758b # v2.0.0
 
     - name: Initialize Cacti database
       run: |
@@ -292,7 +292,7 @@ jobs:
   workflow-lint:
     permissions:
       contents: read
-    uses: somethingwithproof/.github/.github/workflows/plugin-workflow-lint.yml@110dcf903fe4824a8844bc9c320ae3f99805f8f7 # v1.1.0
+    uses: somethingwithproof/.github/.github/workflows/plugin-workflow-lint.yml@fcd18101a06ef985de4da8fd628675c26c36758b # v2.0.0
 
   # The release gate and the archive policy are plain shell over git; they need
   # neither Docker nor Cacti.
